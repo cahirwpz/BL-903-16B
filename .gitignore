@@ -1,0 +1,27 @@
+# Keep original firmware, extracted content and local builds outside Git.
+/private/
+/dumps/
+/backups/
+/extracted/
+/build/
+*.bin
+*.rom
+*.img
+*.dump
+*.dfxz
+*.xmp
+*.elf
+*.hex
+*.map
+*.bmp
+*.png
+*.jpg
+*.jpeg
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.zip
+*.tar
+*.gz
+__pycache__/
