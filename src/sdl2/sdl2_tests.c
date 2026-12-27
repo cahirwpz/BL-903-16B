@@ -214,6 +214,158 @@ static void test_renderer_textures_and_scaling(void) {
     SDL_Quit();
 }
 
+static uint16_t pixel(int x, int y) { return mock_fb[y * HOCO_WIDTH + x]; }
+
+static unsigned count_pixels(uint16_t color) {
+    unsigned n = 0;
+    for (unsigned i = 0; i < HOCO_WIDTH * HOCO_HEIGHT; ++i) n += mock_fb[i] == color;
+    return n;
+}
+
+static void test_fill_point_and_viewport(void) {
+    const uint16_t white = 0xffffu;
+    mock_reset();
+    assert(SDL_Init(SDL_INIT_VIDEO) == 0);
+    SDL_Renderer *ren = SDL_CreateRenderer(SDL_CreateWindow("", 0, 0, 320, 240, 0), -1, 0);
+    assert(SDL_SetRenderDrawColor(ren, 255, 255, 255, 255) == 0);
+
+    /* No logical size: screen pixels, clipped at the edges. */
+    SDL_Rect corner = { 318, 238, 10, 10 };
+    assert(SDL_RenderFillRect(ren, &corner) == 0);
+    assert(count_pixels(white) == 4 && pixel(318, 238) == white);
+    assert(SDL_RenderDrawPoint(ren, 5, 6) == 0);
+    assert(SDL_RenderDrawPoint(ren, -1, 0) == 0);
+    assert(SDL_RenderDrawPoint(ren, 0, 240) == 0);
+    assert(count_pixels(white) == 5 && pixel(5, 6) == white);
+
+    /* Wide: 160x100 scales by 2, with 20 rows free above and below. */
+    memset(mock_fb, 0, sizeof(mock_fb));
+    assert(SDL_RenderSetLogicalSize(ren, 160, 100) == 0);
+    assert(SDL_RenderDrawPoint(ren, 1, 1) == 0);
+    assert(count_pixels(white) == 4 && pixel(2, 22) == white && pixel(3, 23) == white);
+    assert(SDL_RenderFillRect(ren, NULL) == 0);
+    assert(count_pixels(white) == 320 * 200 && pixel(0, 19) == 0 && pixel(0, 220) == 0);
+
+    /* Tall: 100x120 scales by 2, with 60 columns free at each side. */
+    memset(mock_fb, 0, sizeof(mock_fb));
+    assert(SDL_RenderSetLogicalSize(ren, 100, 120) == 0);
+    assert(SDL_RenderFillRect(ren, NULL) == 0);
+    assert(count_pixels(white) == 200 * 240 && pixel(59, 0) == 0 && pixel(60, 0) == white);
+
+    /* 128x96 fills the screen at 2.5x, or 256x192 with whole pixels only. */
+    memset(mock_fb, 0, sizeof(mock_fb));
+    assert(SDL_RenderSetLogicalSize(ren, 128, 96) == 0);
+    assert(SDL_RenderSetIntegerScale(ren, SDL_TRUE) == 0);
+    assert(SDL_RenderFillRect(ren, NULL) == 0);
+    assert(count_pixels(white) == 256 * 192 && pixel(32, 24) == white && pixel(31, 24) == 0);
+    assert(SDL_RenderSetIntegerScale(ren, SDL_FALSE) == 0);
+    assert(SDL_RenderFillRect(ren, NULL) == 0);
+    assert(count_pixels(white) == 320 * 240);
+
+    /* An empty rectangle draws nothing. */
+    memset(mock_fb, 0, sizeof(mock_fb));
+    SDL_Rect empty = { 10, 10, 0, 5 };
+    assert(SDL_RenderFillRect(ren, &empty) == 0 && SDL_RenderDrawRect(ren, &empty) == 0);
+    assert(count_pixels(white) == 0);
+    assert(SDL_RenderDrawRect(ren, NULL) == 0);
+    assert(count_pixels(white) == 2 * 320 + 2 * 238);
+    SDL_Quit();
+}
+
+static void test_texture_limits(void) {
+    mock_reset();
+    assert(SDL_Init(SDL_INIT_VIDEO) == 0);
+    SDL_Renderer *ren = SDL_CreateRenderer(SDL_CreateWindow("", 0, 0, 320, 240, 0), -1, 0);
+    const Uint32 rgb565 = SDL_PIXELFORMAT_RGB565;
+
+    assert(!SDL_CreateTexture(ren, 0, SDL_TEXTUREACCESS_STATIC, 1, 1));
+    assert(!SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 0, 1));
+    assert(!SDL_CreateTexture(ren, rgb565, 99, 1, 1));
+    assert(!SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 1024, 257));
+
+    /* The pool holds 512 KiB; freeing a texture makes its space usable. */
+    SDL_Texture *half = SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 512, 256);
+    SDL_Texture *rest = SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 512, 256);
+    assert(half && rest);
+    assert(!SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 1, 1));
+    SDL_DestroyTexture(half);
+    assert(SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 512, 256));
+
+    /* Destroying the renderer frees every texture; 16 fit at once. */
+    SDL_DestroyRenderer(ren);
+    ren = SDL_CreateRenderer(SDL_CreateWindow("", 0, 0, 320, 240, 0), -1, 0);
+    SDL_Texture *t = NULL;
+    for (int i = 0; i < 16; ++i) {
+        t = SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STREAMING, 4, 4);
+        assert(t);
+    }
+    assert(!SDL_CreateTexture(ren, rgb565, SDL_TEXTUREACCESS_STATIC, 1, 1));
+
+    /* Partial updates and locks; rectangles must lie inside the texture. */
+    uint16_t px[2] = { 0x1111u, 0x2222u };
+    SDL_Rect inside = { 1, 2, 2, 1 }, outside = { 3, 0, 2, 1 };
+    void *locked = NULL;
+    int pitch = 0;
+    assert(SDL_UpdateTexture(t, &inside, px, 4) == 0);
+    assert(SDL_LockTexture(t, &inside, &locked, &pitch) == 0);
+    assert(pitch == 8 && ((uint16_t *)locked)[0] == 0x1111u && ((uint16_t *)locked)[1] == 0x2222u);
+    assert(SDL_UpdateTexture(t, &outside, px, 4) == -1);
+    assert(SDL_LockTexture(t, &outside, &locked, &pitch) == -1);
+    assert(SDL_UpdateTexture(t, NULL, NULL, 4) == -1);
+
+    /* Copy with a clipped source and an off-screen destination. */
+    SDL_Rect src = { 1, 2, 9, 1 }, dst = { -1, 0, 3, 1 };
+    assert(SDL_RenderCopy(ren, t, &src, &dst) == 0);
+    assert(pixel(0, 0) == 0x2222u);
+    src.x = 4;
+    assert(SDL_RenderCopy(ren, t, &src, &dst) == 0); /* nothing left to copy */
+    SDL_DestroyTexture(t);
+    t = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, 4, 4);
+    assert(t && SDL_LockTexture(t, NULL, &locked, &pitch) == -1);
+    SDL_Quit();
+}
+
+static void test_invalid_use(void) {
+    mock_reset();
+    SDL_Rect r = { 0, 0, 1, 1 };
+    assert(!SDL_CreateWindow("", 0, 0, 320, 240, 0)); /* before SDL_Init */
+    assert(SDL_Init(SDL_INIT_VIDEO) == 0);
+    assert(!SDL_CreateWindow("", 0, 0, 0, 240, 0));
+    assert(!SDL_GetWindowSurface(NULL) && SDL_UpdateWindowSurface(NULL) == -1);
+    assert(!SDL_CreateRenderer(NULL, -1, 0));
+    assert(SDL_FillRect(NULL, NULL, 0) == -1 && SDL_BlitSurface(NULL, NULL, NULL, NULL) == -1);
+
+    /* A destroyed renderer is refused everywhere. */
+    SDL_Renderer *ren = SDL_CreateRenderer(SDL_CreateWindow("", 0, 0, 320, 240, 0), -1, 0);
+    SDL_DestroyRenderer(ren);
+    assert(SDL_RenderSetLogicalSize(ren, 1, 1) == -1);
+    assert(SDL_RenderSetIntegerScale(ren, SDL_TRUE) == -1);
+    assert(SDL_SetRenderDrawColor(ren, 0, 0, 0, 0) == -1);
+    assert(SDL_RenderClear(ren) == -1);
+    assert(SDL_RenderDrawPoint(ren, 0, 0) == -1);
+    assert(SDL_RenderDrawLine(ren, 0, 0, 1, 1) == -1);
+    assert(SDL_RenderDrawRect(ren, &r) == -1);
+    assert(SDL_RenderFillRect(ren, &r) == -1);
+    assert(!SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STATIC, 1, 1));
+    assert(SDL_RenderCopy(ren, NULL, NULL, NULL) == -1);
+    SDL_RenderPresent(ren);
+    assert(mock_present_calls == 0);
+
+    SDL_PixelFormat rgb888 = { .format = SDL_PIXELFORMAT_RGB888 };
+    assert(SDL_MapRGB(&rgb888, 0x12, 0x34, 0x56) == 0x123456u);
+
+    /* Audio needs a supported format, one open device and whole samples. */
+    SDL_AudioSpec spec = { 8000, AUDIO_S16SYS, 1, 0, 0, 0, 0, NULL, NULL };
+    mock_audio_open_rc = -1;
+    assert(SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0) == 0);
+    mock_audio_open_rc = 0;
+    assert(SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0) == 1u);
+    assert(SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0) == 0);
+    assert(SDL_QueueAudio(1, &spec, 3) == -1);
+    SDL_Quit(); /* closes the device */
+    assert(mock_audio_closed == 1);
+}
+
 static void test_events_keymap_and_time(void) {
     mock_reset();
     assert(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) == 0);
@@ -252,6 +404,11 @@ static void test_events_keymap_and_time(void) {
     mock_button_mask = (uint16_t)(0xffffu & ~(unsigned)HOCO_ON_VOL);
     mock_buttons = HOCO_ON_VOL;
     assert(SDL_PollEvent(&ev) == 0);
+
+    /* The app may choose other quit buttons. */
+    sdl2_hoco_set_quit_mask(HOCO_SELECT);
+    mock_buttons = HOCO_SELECT;
+    assert(SDL_PollEvent(&ev) == 1 && ev.type == SDL_QUIT);
 
     SDL_Quit();
 }
@@ -332,6 +489,9 @@ static void test_audio(void) {
 int main(void) {
     test_lifecycle_and_surface();
     test_renderer_textures_and_scaling();
+    test_fill_point_and_viewport();
+    test_texture_limits();
+    test_invalid_use();
     test_events_keymap_and_time();
     test_audio();
     puts("sdl2_tests: all passed");
