@@ -1,91 +1,74 @@
 # Debug and programming
 
+Debug interfaces, candidate pads and bring-up plan for U1.
+
 ## Documented interfaces
 
-TXW81x uses C-SKY's two-wire debug protocol (JTAG2/CKHAD, not ARM SWD).
-Taixin documents CK-Link / TX-CLINK for debugging and programming and a
-separate TXLink-Lite production programmer [R6](references.md#r6), [R7](references.md#r7).
+TXW81x uses C-SKY two-wire JTAG2/CKHAD, not ARM SWD. Taixin documents
+CK-Link / TX-CLINK for debug and TXLink-Lite for production [R6], [R7].
 
-| Interface | Signal | TXW81x GPIO | TXW818 pin (conditional) |
+**Table 1.** Documented TXW81x debug and programming pins
+
+| Interface | Signal | TXW81x GPIO | TXW818 pin |
 | --- | --- | --- | ---: |
 | CK-Link / TX-CLINK | TMS / data | PA9 | 48 |
 | CK-Link / TX-CLINK | TCK / clock | PA10 | 47 |
-| TXLink-Lite production | HDA | PA8 | 49 |
-| TXLink-Lite production | HCK | PA9 | 48 |
-| Both | GND | Ground | Board ground |
-| Both | VREF | I/O supply reference | Board I/O rail |
+| TXLink-Lite | HDA | PA8 | 49 |
+| TXLink-Lite | HCK | PA9 | 48 |
+| Both | GND | Ground | Board GND |
+| Both | VREF | I/O reference | Board I/O rail |
 
-The CK-Link mapping above follows Taixin's programming FAQ [R6]. An
-independent TXW817 experiment [R8] reports PA9/PA10 clock/data in the
-opposite order; confirm the target/device documentation and signal direction
-before using either pin assignment. Do not treat the two interfaces as
-interchangeable. The QFN68 pin numbers apply only if U1 is indeed TXW818.
+Table 1 follows Taixin's FAQ [R6]. A TXW817 report [R8] swaps PA9/PA10
+clock/data, so verify direction first. These interfaces are not
+interchangeable, and pin numbers assume TXW818 QFN68.
 
 ## Candidate contact points
 
-Based on PCB photographs only, with the LCD connector at right:
+From PCB photos only, with CN1 on the right:
 
-- Four resistors/footprints immediately below the left part of U1:
-  R25, R23, R26 and R28. From visual tracing only, U1 pin 48 may reach
-  the U1-facing pad of R25 and pin 49 may reach that of R23.
-- Pin 47 appears to run left/down into the track group; endpoint unknown.
-- The round pad near Z6/R25 and the nearby round pad near C44 are additional
-  candidates. A pad on the far side of an unpopulated resistor is not
-  automatically connected to the SoC.
-- HOME, START, A and B have test pads; their U1 pin mappings remain unknown.
-  If buttons share PA9/PA10, the probe may still be electrically usable
-  when switches are open, but firmware pin multiplexing may prevent attach.
-- Two square pad pairs near SW1 and FB8 are lower-priority candidates
-  (near the supply network); do not attach debug signals on appearance alone.
-- Staggered round pads next to CN1 appear associated with the LCD connector;
-  not identified as a debug header.
+- Resistors R25, R23, R26 and R28 sit below U1's left side. Visually, pin 48
+  may reach R25 (U1 side) and pin 49 may reach R23.
+- Pin 47 runs left/down into a track group; its endpoint is unknown.
+- Round pads near Z6/R25 and C44 are candidates. Far-side pads of empty
+  resistors may not reach U1.
+- HOME, START, A and B pads have unknown U1 pins. Shared PA9/PA10 switches
+  work when open, unless firmware remaps the pins.
+- Square pad pairs near SW1 and FB8 sit near power nets; do not attach probes
+  blindly.
+- Staggered pads by CN1 appear tied to the LCD, not debug.
 
-No JTAG2 contact has been proven on the specimen. No debugger has been
-connected and no debug-mediated flash write has been performed.
+No JTAG2 pad is proven yet. No debugger has been attached or used for flash
+writes.
 
 ## Bring-up checklist
 
-1. Confirm pin-1 orientation, pin count, package and independent oscillator/
-   DAC traces.
-2. With batteries and programmer disconnected, check continuity from U1
-   47/48/49 to the candidate pads (both sides of any intervening resistor).
-   Record resistance as well as continuity. Map HOME/START GPIO rather than
-   assuming their pin numbers. Check whether a candidate is tied to power
-   or ground, or shared with a peripheral.
-3. Measure the actual SoC I/O rail with normal board power. The battery input
-   is not a 3.3 V reference. Restore isolated U7 supply before normal
-   CPU operation. Establish a common ground, appropriate level and no
-   conflicting power sources.
-4. Use a CK-Link Lite V2 and T-Head Debug Server with a conservative debug
-   clock (Taixin suggests 120 kHz for initial debug [R7]). Use the correct
-   C-SKY target and protocol. Start with detection only; do not request
-   flash download, erase or an application load.
-5. Record the reported CPU type, debug ID, breakpoints and memory regions.
-   If a read-only attach works, test SRAM/PSRAM reads and compare against
-   the local reference evidence before attempting any firmware changes.
-6. Only after a verified recovery path, evaluate a flash programming algorithm
-   that supports this exact NOR and the entire 32 MiB address range. Prefer
-   a spare part; validate reads and targeted sector writes, not chip erase.
+1. Confirm pin-1 orientation, pin count, package and Y1/DAC continuity.
+2. Unpowered (no batteries or probe), trace U1 pins 47/48/49 to pads and
+   measure resistance. Map HOME/START pins and check for rail or peripheral
+   sharing.
+3. Under normal power, measure the SoC I/O rail (not battery voltage).
+   Restore isolated U7 VCC, share ground and avoid dual power sources.
+4. Attach CK-Link Lite V2 and T-Head Debug Server at 120 kHz [R7]. Select
+   C-SKY JTAG2 and detect only—no erase, flash or load.
+5. Record CPU type, debug ID, breakpoints and memory map. If read-only attach
+   works, inspect SRAM/PSRAM against reference data.
+6. Only with a tested recovery path, evaluate a 32 MiB NOR flash algorithm.
+   Test sector writes on a spare chip; skip chip erase.
 
-Taixin notes that PA9/PA10 may be taken over by running firmware; its
-production programmer is an alternative in some cases [R6]. The technique
-for this board is not established. Do not short unidentified flash pins
-or force power rails as a first-line troubleshooting step.
+Firmware may remap PA9/PA10; TXLink-Lite is an alternative [R6]. Neither is
+proven here. Do not short flash pins or force rails.
 
 ## Tools
 
-- CK-Link Lite V2 / T-Head Debug Server; Linux GDB integration is documented
-  by an independent C-SKY toolchain project [R9].
-- C-SKY Flash Programmer (vendor Windows utility) uses a target-specific
-  flash algorithm [R7](references.md#r7), [R8](references.md#r8). A TXW817 read/write demonstration is not proof
-  of support for this larger external NOR.
-- TL866II+ remains the demonstrated physical read/recovery method.
-- AVR ISP programmers and generic ARM SWD probes are not direct substitutes.
+- CK-Link Lite V2 and T-Head Debug Server; independent notes cover Linux
+  GDB [R9].
+- C-SKY Flash Programmer needs a target flash algorithm [R7], [R8]. TXW817
+  success does not prove 32 MiB NOR support.
+- TL866II+ remains the proven read and recovery tool.
+- AVR ISP and ARM SWD probes are not substitutes.
 
-A successful debugger connection would permit CPU identification, memory/
-register inspection and potentially RAM-loaded experiments, without a
-physical SOIC clip for every iteration. Actual device capability and flash
-support must be verified.
+A working debugger enables CPU ID, memory reads and RAM tests without a clip.
+Flash support still needs verification.
 
 [R6]: references.md#r6
 [R7]: references.md#r7
