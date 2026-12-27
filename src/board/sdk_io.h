@@ -34,10 +34,19 @@ static inline void bl903_sdk_audio_write(uintptr_t address, uint32_t value) {
     bl903_sdk_write(address, value);
 }
 
+/* A debug build keeps PA9 and PA10 as they were, so the probe stays attached. */
+static inline void bl903_sdk_button_write(uintptr_t address, uint32_t value) {
+#ifdef BL903_KEEP_JTAG
+    uint32_t keep = bl903_jtag_pin_bits(address);
+    if (keep) value = (value & ~keep) | (bl903_sdk_read(address) & keep);
+#endif
+    bl903_sdk_write(address, value);
+}
+
 #define Q47_IO_READ(a) bl903_sdk_read(a)
 #define Q47_IO_WRITE(a, v) bl903_sdk_write((a), (v))
 #define BUTTON_READ(a) bl903_sdk_read(a)
-#define BUTTON_WRITE(a, v) bl903_sdk_write((a), (v))
+#define BUTTON_WRITE(a, v) bl903_sdk_button_write((a), (v))
 #define TIME_READ(a) bl903_sdk_time_read(a)
 #define TIME_WRITE(a, v) bl903_sdk_write((a), (v))
 #define AUDIO_READ(a) bl903_sdk_read(a)

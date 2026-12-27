@@ -10,6 +10,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(BL903_MODE "test" CACHE STRING "Build mode: txw818, test, or host-sdl2")
 set_property(CACHE BL903_MODE PROPERTY STRINGS txw818 test host-sdl2)
 
+option(BL903_KEEP_JTAG "Leave JTAG pins PA9/PA10 alone; disables SELECT and X" OFF)
+
 set(HOCO_SDK_DIR "${CMAKE_SOURCE_DIR}/third_party/hoco-public/sdk")
 set(STRICT_C_FLAGS -Wall -Wextra -Werror -Wfloat-equal -Wfloat-conversion -Wdouble-promotion)
 

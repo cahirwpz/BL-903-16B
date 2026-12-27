@@ -17,6 +17,17 @@
       }
     },
     {
+      "name": "txw818-debug",
+      "displayName": "TXW818 for GDB over JTAG (keeps PA9/PA10)",
+      "inherits": "txw818",
+      "binaryDir": "${sourceDir}/build/txw818-debug",
+      "cacheVariables": {
+        "BL903_KEEP_JTAG": "ON",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS_DEBUG": "-Og -g"
+      }
+    },
+    {
       "name": "test",
       "displayName": "Host SDL2 shim unit tests",
       "generator": "Ninja",
@@ -41,6 +52,10 @@
     {
       "name": "txw818",
       "configurePreset": "txw818"
+    },
+    {
+      "name": "txw818-debug",
+      "configurePreset": "txw818-debug"
     },
     {
       "name": "test",

@@ -3,6 +3,9 @@
 
 Usage:
     bl903 build [app]             Build app.dfxz (or all apps from repo root)
+    bl903 build --debug [app]     Same for GDB over JTAG, in build/txw818-debug
+    bl903 upload [app]            Build for debug and run it from the console's RAM
+    bl903 upload --gdb [app]      Same, but stop at main() in GDB
     bl903 run [app] [-- args...]  Build and run app against desktop libsdl2
     bl903 test                    Build and run host SDL2 shim unit tests
     bl903 clean                   Remove build/
@@ -17,6 +20,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import upload
 
 
 def repo_root() -> Path:
@@ -69,17 +74,25 @@ def plan_commands(
     command: str,
     app: str | None = None,
     extra_args: list[str] | None = None,
+    *,
+    debug: bool = False,
 ) -> tuple[list[list[str]], list[str] | None]:
     """Return (root_commands, exec_cmd_in_cwd) for a subcommand."""
     cmds: list[list[str]] = []
     if command == "build":
-        if not _preset_configured(root, "txw818"):
-            cmds.append(["cmake", "--preset", "txw818"])
-        build_cmd = ["cmake", "--build", "--preset", "txw818"]
+        preset = "txw818-debug" if debug else "txw818"
+        if not _preset_configured(root, preset):
+            cmds.append(["cmake", "--preset", preset])
+        build_cmd = ["cmake", "--build", "--preset", preset]
         if app:
             build_cmd += ["--target", f"{app}_dfxz"]
         cmds.append(build_cmd)
         return cmds, None
+
+    if command == "upload":
+        if not app:
+            raise ValueError("upload requires an app name")
+        return plan_commands(root, "build", app, debug=True)
 
     if command == "run":
         if not app:
@@ -113,8 +126,14 @@ def _parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p_build = sub.add_parser("build", help="build TXW818 .dfxz target(s)")
     p_build.add_argument("app", nargs="?", help="app under src/apps/ (default: cwd or all)")
 
+    p_build.add_argument("--debug", action="store_true", help="keep JTAG pins and add debug info")
+
     p_run = sub.add_parser("run", help="build and run app on desktop SDL2")
     p_run.add_argument("app", nargs="?", help="app under src/apps/ (default: cwd)")
+
+    p_upload = sub.add_parser("upload", help="run app from the console's RAM over CK-Link")
+    p_upload.add_argument("app", nargs="?", help="app under src/apps/ (default: cwd)")
+    p_upload.add_argument("--gdb", action="store_true", help="stop at main() and stay in GDB")
 
     sub.add_parser("test", help="build and run host SDL2 shim unit tests")
     sub.add_parser("clean", help="remove build/ directory")
@@ -138,9 +157,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         app = None
-        if args.command in ("build", "run"):
-            app = resolve_app(root, cwd, args.app, required=(args.command == "run"))
-        root_cmds, exec_cmd = plan_commands(root, args.command, app, extra_args)
+        if args.command in ("build", "run", "upload"):
+            app = resolve_app(root, cwd, args.app, required=(args.command != "build"))
+        root_cmds, exec_cmd = plan_commands(
+            root, args.command, app, extra_args, debug=getattr(args, "debug", False)
+        )
     except ValueError as error:
         print(f"bl903: {error}", file=sys.stderr)
         return 2
@@ -149,6 +170,16 @@ def main(argv: list[str] | None = None) -> int:
         result = subprocess.run(cmd, cwd=root, check=False)
         if result.returncode != 0:
             return result.returncode
+
+    if args.command == "upload":
+        try:
+            upload.upload(root, root / "build" / "txw818-debug" / f"{app}.elf", interactive=args.gdb)
+        except upload.UploadError as error:
+            print(f"bl903: {error}", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            return 130
+        return 0
 
     if exec_cmd is not None:
         os.execvp(exec_cmd[0], exec_cmd)

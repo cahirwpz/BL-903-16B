@@ -56,3 +56,5 @@ jobs:
           ctest --preset test --output-on-failure
           cmake --preset txw818
           cmake --build --preset txw818
+          cmake --preset txw818-debug
+          cmake --build --preset txw818-debug

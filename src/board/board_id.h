@@ -44,4 +44,16 @@ static inline uint32_t bl903_mute_output(uint32_t value, uint32_t mute_pin, uint
     return active_low ? value ^ (1u << BL903_MUTE_PIN) : value;
 }
 
+/* Bits of a GPIOA register that set up the JTAG pins, PA9 and PA10. The SDK
+ * writes these registers to make both pins button inputs. */
+static inline uint32_t bl903_jtag_pin_bits(uint32_t address) {
+    switch (address) {
+    case 0x40020a00u: return 0x003c0000u; /* mode, 2 bits per pin */
+    case 0x40020a14u:                     /* pull-up, 4 bits, PA8..PA15 */
+    case 0x40020a1cu: return 0x00000ff0u; /* pull-down, same layout */
+    case 0x40020a50u: return 0x00000600u; /* analog, 1 bit per pin */
+    default: return 0;
+    }
+}
+
 #endif /* BL903_BOARD_ID_H */

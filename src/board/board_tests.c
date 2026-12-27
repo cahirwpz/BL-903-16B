@@ -138,6 +138,22 @@ static void test_mute_level(void) {
     assert(bl903_mute_output(pa12, 0xffffffffu, 0) == pa12); /* no mute pin */
 }
 
+static void test_jtag_pins(void) {
+    assert(bl903_jtag_pin_bits(0x40020a00u) == (3u << 18 | 3u << 20));
+    assert(bl903_jtag_pin_bits(0x40020a14u) == (15u << 4 | 15u << 8));
+    assert(bl903_jtag_pin_bits(0x40020a1cu) == (15u << 4 | 15u << 8));
+    assert(bl903_jtag_pin_bits(0x40020a50u) == (1u << 9 | 1u << 10));
+    assert(bl903_jtag_pin_bits(0x40020c00u) == 0); /* another port */
+
+    const unsigned jtag = HOCO_SELECT | HOCO_X;
+    reset(0xad78u);
+#ifdef BL903_KEEP_JTAG
+    assert(!(bl903_board_button_mask() & jtag));
+#else
+    assert((bl903_board_button_mask() & jtag) == jtag);
+#endif
+}
+
 static void exit_to_menu(void) {
     if (!setjmp(reset_jump)) bl903_exit_to_menu();
 }
@@ -172,6 +188,7 @@ int main(void) {
     test_inverted_backlight();
     test_failures();
     test_mute_level();
+    test_jtag_pins();
     test_exit();
     puts("board_tests: all passed");
     return 0;

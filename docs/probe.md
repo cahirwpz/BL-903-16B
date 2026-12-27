@@ -85,6 +85,25 @@ first word should be `0x44465041`; only then trust the second value, our
 Never use `load`, erase or program commands on flash addresses. If the console
 resets while halted, suspect the watchdog.
 
+## Run an app from RAM
+
+```sh
+bl903 upload hello        # run it
+bl903 upload --gdb hello  # stop at main() in GDB
+```
+
+Switch the console off and on when asked. The command builds the app, starts the
+server and retries until the console answers. It then loads the app over the
+menu in PSRAM and starts it.
+
+This writes no flash. A power cycle brings the menu back.
+
+[ram-run.gdb](../tools/ram-run.gdb) holds the GDB steps. We tested all this only
+against a simulated server.
+
+Uploads use a debug build. The normal one turns `PA9` and `PA10` into buttons,
+which may cut the probe off. SELECT and X do nothing in debug builds.
+
 [R6]: references.md#r6
 [R19]: references.md#r19
 [R20]: references.md#r20

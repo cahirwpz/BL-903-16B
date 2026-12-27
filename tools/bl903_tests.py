@@ -55,6 +55,17 @@ class Bl903Tests(unittest.TestCase):
         cmds, _ = bl903.plan_commands(self.root, "build", None)
         self.assertEqual(cmds, [["cmake", "--build", "--preset", "txw818"]])
 
+    def test_plan_debug_build(self):
+        cmds, _ = bl903.plan_commands(self.root, "build", "hello", debug=True)
+        self.assertEqual(bl903.plan_commands(self.root, "upload", "hello"), (cmds, None))
+        self.assertEqual(
+            cmds,
+            [
+                ["cmake", "--preset", "txw818-debug"],
+                ["cmake", "--build", "--preset", "txw818-debug", "--target", "hello_dfxz"],
+            ],
+        )
+
     def test_plan_run_and_test(self):
         cmds, exe = bl903.plan_commands(self.root, "run", "hello", ["--scale", "2"])
         self.assertEqual(

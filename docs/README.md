@@ -26,7 +26,7 @@ Pick the path that matches what you want to do:
 | [board-id.md](board-id.md) | Learn why an app may show a black screen or misread buttons |
 | [panel.md](panel.md) | Identify the LCD and confirm its controller |
 | [debug.md](debug.md) | Connect UART or JTAG2 and probe safely |
-| [probe.md](probe.md) | Build a CK-Link from a Blue Pill and attach GDB |
+| [probe.md](probe.md) | Build a CK-Link from a Blue Pill and run apps from RAM |
 | [flash.md](flash.md) | Back up the flash chip and find data in the dump |
 | [format.md](format.md) | Unpack or build a `.dfxz` app |
 | [startup.md](startup.md) | See what stock apps do before their first frame |

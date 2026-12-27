@@ -39,8 +39,13 @@ uint16_t bl903_board_id(void) {
 uint16_t bl903_board_button_mask(void) {
     /* HOCO reads PA1 as ON_VOL. Stock apps drive PA1 as an output on many
      * other boards, where it could look like a held button and quit the app. */
-    if (bl903_board_id() == BL903_ID_Q47) return 0xffffu;
-    return (uint16_t)(0xffffu & ~(unsigned)HOCO_ON_VOL);
+    unsigned mask = 0xffffu;
+    if (bl903_board_id() != BL903_ID_Q47) mask &= ~(unsigned)HOCO_ON_VOL;
+#ifdef BL903_KEEP_JTAG
+    /* PA9 and PA10 carry JTAG, which would look like key presses. */
+    mask &= ~((unsigned)HOCO_SELECT | (unsigned)HOCO_X);
+#endif
+    return (uint16_t)mask;
 }
 
 /* Same register sequence as q47_cache_configure in the HOCO SDK's startup.S
