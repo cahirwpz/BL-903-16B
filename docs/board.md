@@ -11,9 +11,10 @@ Stock apps use C-SKY ABI v2, SDK `hgSDK-v2.5.2.7-27685` and load base
 SRAM, 4–8 MiB PSRAM [R3], [R4]). Exact SKU and silicon ID are still
 unmeasured.
 
-See [peripherals](peripherals.md) for candidate 2D, DMA and audio blocks.
-Verify TXW818 datasheet rails on your board [R14]. Look for ~3.3 V (`VCC`),
-~1.8 V (`VCC18`, pin 42) and ~1.1 V (`VDD`, pin 39).
+See [cpu](cpu.md) for CK803S pipeline/cache notes and
+[peripherals](peripherals.md) for 2D, DMA and audio blocks. Verify TXW818
+datasheet rails on your board [R14]. Look for ~3.3 V (`VCC`), ~1.8 V
+(`VCC18`, pin 42) and ~1.1 V (`VDD`, pin 39).
 
 ## Reference design vs. console
 

@@ -98,3 +98,16 @@ disassembly.
 [TXW81x Hardware Design Guide — Schematic](https://docs.txw.ac/docs/txw81x/hardware-design-guide/schematic/)
 — TXW818-C08L minimum system schematic, power rails and flash pins (read
 2026-12-27).
+
+## R15
+
+[c-sky/csky-doc](https://github.com/c-sky/csky-doc/tree/9f7121f7d40970ba5cc0f15716da033db2bb9d07)
+(commit `9f7121f7`, 2021-11-04) — official
+[C-SKY V2 ISA guide](https://github.com/c-sky/csky-doc/blob/9f7121f7d40970ba5cc0f15716da033db2bb9d07/CSKY%20Architecture%20user_guide.pdf)
+and
+[ABI v2 manual](https://github.com/c-sky/csky-doc/blob/9f7121f7d40970ba5cc0f15716da033db2bb9d07/C-SKY_V2_CPU_Applications_Binary_Interface_Standards_Manual.pdf).
+
+## R16
+
+[T-Head XuanTie E803](https://www.xrvm.com/product/xuantie/E803) — official
+E803/CK803 core overview (3-stage pipeline, 16/32-bit ISA; read 2026-12-27).

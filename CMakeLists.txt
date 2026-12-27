@@ -11,7 +11,7 @@ set(BL903_MODE "test" CACHE STRING "Build mode: txw818, test, or host-sdl2")
 set_property(CACHE BL903_MODE PROPERTY STRINGS txw818 test host-sdl2)
 
 set(HOCO_SDK_DIR "${CMAKE_SOURCE_DIR}/third_party/hoco-public/sdk")
-set(STRICT_C_FLAGS -Wall -Wextra -Werror)
+set(STRICT_C_FLAGS -Wall -Wextra -Werror -Wfloat-equal -Wfloat-conversion -Wdouble-promotion)
 
 if(EXISTS "${CMAKE_SOURCE_DIR}/.venv/bin/python3")
   set(BL903_PYTHON "${CMAKE_SOURCE_DIR}/.venv/bin/python3")
@@ -118,6 +118,7 @@ function(bl903_add_app name)
     endif()
     target_link_libraries(${name} PRIVATE SDL2::SDL2)
     target_compile_options(${name} PRIVATE ${STRICT_C_FLAGS})
+    # -nostdlib without -lgcc/-lm enforces zero soft-float arithmetic on CK803S.
     target_link_options(${name} PRIVATE
       -nostdlib
       -nostartfiles

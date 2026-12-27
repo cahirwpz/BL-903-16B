@@ -55,6 +55,7 @@ python3 tools/flash.py inspect /path/to/backup.bin
 | Document | Covers |
 | --- | --- |
 | [board.md](docs/board.md) | SoC specs, reference-design delta and feature mods |
+| [cpu.md](docs/cpu.md) | CK803S pipeline, registers, cache and no-float rule |
 | [peripherals.md](docs/peripherals.md) | Display, 2D, DMA and audio capabilities for apps |
 | [flash.md](docs/flash.md) | SPI NOR chip, read procedure, flash map and FAT16 |
 | [format.md](docs/format.md) | Directory layout, DFXZ/XMP formats and memory map |

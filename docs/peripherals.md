@@ -10,9 +10,9 @@ Treat this chip as a CPU-rendered framebuffer machine, not a 2D GPU. It has
 no sprite blitter, color-keyed blit, per-pixel alpha or rasterizer. It also
 lacks a hardware PSG, FM synth or multi-voice mixer.
 
-Render sprites and mix audio on the CK803 CPU. Enable PSRAM cache early:
-Q47 render time fell from 64 ms to 2 ms [R2]. Use the blocks below for fast
-copies, smaller buffers and free post-FX.
+Render sprites and mix audio on the CK803 CPU ([cpu](cpu.md)). Enable PSRAM
+cache early: Q47 render time fell from 64 ms to 2 ms [R2]. Use the blocks
+below for fast copies, smaller buffers and free post-FX.
 
 ## Display, 2D and DMA
 
