@@ -19,9 +19,9 @@ CK-Link / TX-CLINK for debug and TXLink-Lite for production [R6], [R7].
 | Both | GND | Ground | Board GND |
 | Both | VREF | I/O reference | `VCC` (3.3 V) |
 
-Table 1 follows Taixin's FAQ [R6] and schematic guide [R14]. A TXW817 report
-[R8] swaps PA9/PA10 clock/data, while another TXW817 report
-[R20] agrees with Table 1. Pin numbers assume a TXW818 QFN68 package [R4].
+Table 1 follows Taixin's FAQ [R6] and schematic guide [R14]. One TXW817 report
+[R8] gives both pin orders, and another [R20] agrees with Table 1. Pin numbers
+assume a TXW818 QFN68 package [R4].
 
 ## Probing your unit
 

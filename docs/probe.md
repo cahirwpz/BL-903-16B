@@ -62,8 +62,11 @@ csky-debugserver -setclk 120k -setcdi 2 -port 1025
 ```
 
 Then connect the console and start the server right after power-on. Stock apps
-drive `PA10` low [early](startup.md), so this may take several tries. If it
-never attaches, swap the two signal wires.
+drive `PA10` low [early](startup.md), so this may take several tries.
+
+[One TXW817 camera](https://www.elektroda.com/news/news4124009.html) uses
+`PA10` for an LED too. It reportedly needs the same early catch (search
+extract, 2026-12-27). If ours never attaches, swap the two signal wires.
 
 In a second shell, run `csky-elfabiv2-gdb`:
 

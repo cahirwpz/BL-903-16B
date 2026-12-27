@@ -63,7 +63,7 @@ on txw.ac).
 ## R8
 
 [TXW817 CK-Link read/write experiment](https://www.elektroda.com/rtvforum/topic4123724.html)
-— outside report for another board; pin order differs from R6.
+— search extracts only; its text and example disagree on pin order.
 
 ## R9
 
