@@ -1,22 +1,14 @@
-/* Bare-metal SDL2-subset shim over third_party/hoco-public (<hoco.h>).
- * Freestanding C99, zero malloc, zero floating-point math.
- */
+/* Window, surface, renderer and textures, all drawn by the CPU in RGB565. */
 
-#include <stddef.h>
-#include <stdint.h>
+#include "internal.h"
 
-#include "board.h"
 #include "hoco.h"
 #include "SDL2/SDL.h"
-#include "SDL2/sdl2_hoco_keymap.h"
 
 #define SCREEN_W ((int)HOCO_WIDTH)
 #define SCREEN_H ((int)HOCO_HEIGHT)
 #define MAX_TEXTURES 16u
 #define TEX_POOL_BYTES (512u * 1024u)
-#define EVENT_QUEUE_CAP 32u
-#define HOCO_BUTTON_COUNT 11u
-#define AUDIO_QUEUE_CAP 2048u /* samples; a power of two */
 
 struct SDL_Window {
     int active;
@@ -44,15 +36,6 @@ struct SDL_Texture {
     uint16_t *pixels;
 };
 
-typedef struct {
-    SDL_Keycode sym;
-    SDL_Scancode scancode;
-} ButtonBinding;
-
-static const char *g_error = "";
-static int g_initialized;
-static int g_cursor_visible = 1;
-
 static SDL_Window g_window;
 static SDL_Renderer g_renderer;
 static SDL_PixelFormat g_surface_format;
@@ -70,26 +53,6 @@ extern char _data_end[];
 #else
 static uint8_t g_host_tex_pool[TEX_POOL_BYTES] __attribute__((aligned(16)));
 #endif
-
-static ButtonBinding g_keymap[HOCO_BUTTON_COUNT];
-static uint16_t g_quit_mask;
-static uint16_t g_prev_buttons;
-static Uint8 g_keystate[SDL_NUM_SCANCODES];
-static SDL_Event g_events[EVENT_QUEUE_CAP];
-static uint32_t g_ev_head;
-static uint32_t g_ev_tail;
-
-static int g_audio_open;
-static int g_audio_paused;
-static SDL_AudioCallback g_audio_cb;
-static void *g_audio_userdata;
-static int16_t g_audio_queue[AUDIO_QUEUE_CAP];
-static uint32_t g_audio_queue_in; /* free-running counters */
-static uint32_t g_audio_queue_out;
-
-static void set_error(const char *msg) {
-    g_error = msg ? msg : "";
-}
 
 static Uint16 pack_rgb565(Uint8 r, Uint8 g, Uint8 b) {
     return (Uint16)(((Uint16)(r & 0xF8u) << 8) |
@@ -111,30 +74,23 @@ static Uint16 unpack_xrgb8888_to_565(Uint32 p) {
     return pack_rgb565(r, g, b);
 }
 
-static void zero_bytes(void *dst, size_t n) {
-    uint8_t *p = (uint8_t *)dst;
-    while (n--) *p++ = 0;
+/* The given rectangle, or the whole w x h area if there is none. */
+static SDL_Rect rect_or_all(const SDL_Rect *rect, int w, int h) {
+    SDL_Rect all = { 0, 0, w, h };
+    return rect ? *rect : all;
 }
 
-static void copy_bytes(void *dst, const void *src, size_t n) {
-    uint8_t *d = (uint8_t *)dst;
-    const uint8_t *s = (const uint8_t *)src;
-    while (n--) *d++ = *s++;
+static int check_renderer(const SDL_Renderer *renderer) {
+    if (renderer == &g_renderer && g_renderer.active) return 1;
+    sdl2_set_error("invalid renderer");
+    return 0;
 }
 
-#if defined(__CSKY__)
-/* GCC may emit calls to memcpy/memset for struct copies under -nostdlib. */
-void *memcpy(void *dst, const void *src, size_t n) {
-    copy_bytes(dst, src, n);
-    return dst;
+static int check_window(const SDL_Window *window) {
+    if (window == &g_window && g_window.active) return 1;
+    sdl2_set_error("invalid window");
+    return 0;
 }
-
-void *memset(void *dst, int c, size_t n) {
-    uint8_t *p = (uint8_t *)dst;
-    while (n--) *p++ = (uint8_t)c;
-    return dst;
-}
-#endif
 
 static void init_tex_pool(void) {
 #if defined(__CSKY__)
@@ -267,114 +223,11 @@ static void fill_rect_raw(uint16_t *fb, int pitch_pixels, int surf_w, int surf_h
     }
 }
 
-static void push_event(const SDL_Event *ev) {
-    uint32_t next = (g_ev_tail + 1u) % EVENT_QUEUE_CAP;
-    if (next == g_ev_head) return;
-    copy_bytes(&g_events[g_ev_tail], ev, sizeof(*ev));
-    g_ev_tail = next;
-}
-
-void sdl2_hoco_reset_keymap(void) {
-    static const ButtonBinding defaults[HOCO_BUTTON_COUNT] = {
-        { SDLK_RETURN, SDL_SCANCODE_RETURN }, /* 0: HOCO_START  */
-        { SDLK_ESCAPE, SDL_SCANCODE_ESCAPE }, /* 1: HOCO_SELECT */
-        { SDLK_UP,     SDL_SCANCODE_UP     }, /* 2: HOCO_UP     */
-        { SDLK_DOWN,   SDL_SCANCODE_DOWN   }, /* 3: HOCO_DOWN   */
-        { SDLK_LEFT,   SDL_SCANCODE_LEFT   }, /* 4: HOCO_LEFT   */
-        { SDLK_RIGHT,  SDL_SCANCODE_RIGHT  }, /* 5: HOCO_RIGHT  */
-        { SDLK_z,      SDL_SCANCODE_Z      }, /* 6: HOCO_A      */
-        { SDLK_x,      SDL_SCANCODE_X      }, /* 7: HOCO_B      */
-        { SDLK_a,      SDL_SCANCODE_A      }, /* 8: HOCO_X      */
-        { SDLK_s,      SDL_SCANCODE_S      }, /* 9: HOCO_Y      */
-        { SDLK_UNKNOWN, SDL_SCANCODE_UNKNOWN }/* 10: HOCO_ON_VOL */
-    };
-    for (uint32_t i = 0; i < HOCO_BUTTON_COUNT; ++i) {
-        g_keymap[i] = defaults[i];
-    }
-    g_quit_mask = HOCO_ON_VOL;
-}
-
-void sdl2_hoco_set_button_key(uint16_t hoco_button_bit,
-                              SDL_Keycode sym,
-                              SDL_Scancode scancode) {
-    for (uint32_t i = 0; i < HOCO_BUTTON_COUNT; ++i) {
-        if ((uint16_t)(1u << i) == hoco_button_bit) {
-            g_keymap[i].sym = sym;
-            g_keymap[i].scancode = scancode;
-            return;
-        }
-    }
-}
-
-void sdl2_hoco_set_quit_mask(uint16_t hoco_button_mask) {
-    g_quit_mask = hoco_button_mask;
-}
-
-static void pump_buttons(void) {
-    uint16_t cur = (uint16_t)(hoco_buttons() & bl903_board_button_mask());
-    uint16_t diff = (uint16_t)(cur ^ g_prev_buttons);
-    if (!diff) return;
-    Uint32 now = hoco_ticks_ms();
-    for (uint32_t i = 0; i < HOCO_BUTTON_COUNT; ++i) {
-        uint16_t bit = (uint16_t)(1u << i);
-        if (!(diff & bit)) continue;
-        int down = (cur & bit) != 0;
-        if ((g_quit_mask & bit) && down) {
-            SDL_Event q;
-            zero_bytes(&q, sizeof(q));
-            q.type = SDL_QUIT;
-            push_event(&q);
-        }
-        if (g_keymap[i].sym != SDLK_UNKNOWN) {
-            SDL_Scancode sc = g_keymap[i].scancode;
-            if ((uint32_t)sc < SDL_NUM_SCANCODES) {
-                g_keystate[sc] = (Uint8)(down ? 1 : 0);
-            }
-            SDL_Event ev;
-            zero_bytes(&ev, sizeof(ev));
-            ev.type = down ? SDL_KEYDOWN : SDL_KEYUP;
-            ev.key.type = ev.type;
-            ev.key.timestamp = now;
-            ev.key.windowID = 1;
-            ev.key.state = (Uint8)(down ? SDL_PRESSED : SDL_RELEASED);
-            ev.key.repeat = 0;
-            ev.key.keysym.scancode = sc;
-            ev.key.keysym.sym = g_keymap[i].sym;
-            ev.key.keysym.mod = KMOD_NONE;
-            push_event(&ev);
-        }
-    }
-    g_prev_buttons = cur;
-}
-
-/* --- Core --- */
-
-int SDL_Init(Uint32 flags) {
-    (void)flags;
-    if (g_initialized) {
-        set_error("");
-        return 0;
-    }
-    int rc = bl903_board_init();
-    if (rc != 0) {
-        set_error(rc == BL903_ERR_BOARD ? "unsupported board"
-                  : rc == BL903_ERR_NO_RECORD ? "no board ID from loader"
-                  : "hoco_init failed");
-        return -1;
-    }
+void sdl2_video_init(void) {
     init_tex_pool();
-    sdl2_hoco_reset_keymap();
     zero_bytes(&g_window, sizeof(g_window));
     zero_bytes(&g_renderer, sizeof(g_renderer));
     zero_bytes(g_textures, sizeof(g_textures));
-    zero_bytes(g_keystate, sizeof(g_keystate));
-    g_prev_buttons = 0;
-    g_ev_head = 0;
-    g_ev_tail = 0;
-    g_audio_open = 0;
-    g_audio_paused = 1;
-    g_audio_cb = NULL;
-    g_audio_userdata = NULL;
 
     g_surface_format.format = SDL_PIXELFORMAT_RGB565;
     g_surface_format.BitsPerPixel = 16;
@@ -390,36 +243,12 @@ int SDL_Init(Uint32 flags) {
     g_surface.h = SCREEN_H;
     g_surface.pitch = SCREEN_W * 2;
     g_surface.pixels = hoco_framebuffer();
-
-    g_initialized = 1;
-    set_error("");
-    return 0;
 }
 
-void SDL_Quit(void) {
-    if (g_audio_open) {
-        SDL_CloseAudioDevice(1);
-    }
+void sdl2_video_quit(void) {
     zero_bytes(g_textures, sizeof(g_textures));
     g_renderer.active = 0;
     g_window.active = 0;
-    g_initialized = 0;
-}
-
-const char *SDL_GetError(void) {
-    return g_error;
-}
-
-SDL_bool SDL_SetHint(const char *name, const char *value) {
-    (void)name;
-    (void)value;
-    return SDL_TRUE;
-}
-
-int SDL_ShowCursor(int toggle) {
-    if (toggle == SDL_DISABLE) g_cursor_visible = 0;
-    else if (toggle == SDL_ENABLE) g_cursor_visible = 1;
-    return g_cursor_visible;
 }
 
 /* --- Window --- */
@@ -429,12 +258,12 @@ SDL_Window *SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint
     (void)x;
     (void)y;
     (void)flags;
-    if (!g_initialized) {
-        set_error("SDL not initialized");
+    if (!sdl2_initialized) {
+        sdl2_set_error("SDL not initialized");
         return NULL;
     }
     if (w <= 0 || h <= 0) {
-        set_error("invalid window size");
+        sdl2_set_error("invalid window size");
         return NULL;
     }
     g_window.active = 1;
@@ -458,21 +287,15 @@ void SDL_DestroyWindow(SDL_Window *window) {
 /* --- Surface --- */
 
 SDL_Surface *SDL_GetWindowSurface(SDL_Window *window) {
-    if (window != &g_window || !g_window.active) {
-        set_error("invalid window");
-        return NULL;
-    }
+    if (!check_window(window)) return NULL;
     g_surface.pixels = hoco_framebuffer();
     return &g_surface;
 }
 
 int SDL_UpdateWindowSurface(SDL_Window *window) {
-    if (window != &g_window || !g_window.active) {
-        set_error("invalid window");
-        return -1;
-    }
+    if (!check_window(window)) return -1;
     if (hoco_present_checked() != 0) {
-        set_error("hoco_present failed");
+        sdl2_set_error("hoco_present failed");
         return -1;
     }
     return 0;
@@ -488,28 +311,23 @@ Uint32 SDL_MapRGB(const SDL_PixelFormat *format, Uint8 r, Uint8 g, Uint8 b) {
 
 int SDL_FillRect(SDL_Surface *dst, const SDL_Rect *rect, Uint32 color) {
     if (!dst || !dst->pixels) {
-        set_error("invalid surface");
+        sdl2_set_error("invalid surface");
         return -1;
     }
-    int x = rect ? rect->x : 0;
-    int y = rect ? rect->y : 0;
-    int w = rect ? rect->w : dst->w;
-    int h = rect ? rect->h : dst->h;
+    SDL_Rect r = rect_or_all(rect, dst->w, dst->h);
     fill_rect_raw((uint16_t *)dst->pixels, dst->pitch / 2, dst->w, dst->h,
-                  x, y, w, h, (Uint16)color);
+                  r.x, r.y, r.w, r.h, (Uint16)color);
     return 0;
 }
 
 int SDL_BlitSurface(SDL_Surface *src, const SDL_Rect *srcrect,
                     SDL_Surface *dst, SDL_Rect *dstrect) {
     if (!src || !src->pixels || !dst || !dst->pixels) {
-        set_error("invalid surface");
+        sdl2_set_error("invalid surface");
         return -1;
     }
-    int sx = srcrect ? srcrect->x : 0;
-    int sy = srcrect ? srcrect->y : 0;
-    int sw = srcrect ? srcrect->w : src->w;
-    int sh = srcrect ? srcrect->h : src->h;
+    SDL_Rect s = rect_or_all(srcrect, src->w, src->h);
+    int sx = s.x, sy = s.y, sw = s.w, sh = s.h;
     int dx = dstrect ? dstrect->x : 0;
     int dy = dstrect ? dstrect->y : 0;
 
@@ -548,10 +366,7 @@ int SDL_BlitSurface(SDL_Surface *src, const SDL_Rect *srcrect,
 SDL_Renderer *SDL_CreateRenderer(SDL_Window *window, int index, Uint32 flags) {
     (void)index;
     (void)flags;
-    if (window != &g_window || !g_window.active) {
-        set_error("invalid window");
-        return NULL;
-    }
+    if (!check_window(window)) return NULL;
     zero_bytes(&g_renderer, sizeof(g_renderer));
     g_renderer.active = 1;
     g_renderer.draw_color = 0;
@@ -567,8 +382,9 @@ void SDL_DestroyRenderer(SDL_Renderer *renderer) {
 }
 
 int SDL_RenderSetLogicalSize(SDL_Renderer *renderer, int w, int h) {
-    if (renderer != &g_renderer || !g_renderer.active || w < 0 || h < 0) {
-        set_error("invalid logical size");
+    if (!check_renderer(renderer)) return -1;
+    if (w < 0 || h < 0) {
+        sdl2_set_error("invalid logical size");
         return -1;
     }
     renderer->logical_w = w;
@@ -578,10 +394,7 @@ int SDL_RenderSetLogicalSize(SDL_Renderer *renderer, int w, int h) {
 }
 
 int SDL_RenderSetIntegerScale(SDL_Renderer *renderer, SDL_bool enable) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     renderer->integer_scale = enable ? 1 : 0;
     update_viewport(renderer);
     return 0;
@@ -589,28 +402,19 @@ int SDL_RenderSetIntegerScale(SDL_Renderer *renderer, SDL_bool enable) {
 
 int SDL_SetRenderDrawColor(SDL_Renderer *renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
     (void)a;
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     renderer->draw_color = pack_rgb565(r, g, b);
     return 0;
 }
 
 int SDL_RenderClear(SDL_Renderer *renderer) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     hoco_clear(renderer->draw_color);
     return 0;
 }
 
 int SDL_RenderDrawPoint(SDL_Renderer *renderer, int x, int y) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     if (renderer->logical_w > 0 && renderer->logical_h > 0) {
         SDL_Rect r = { x, y, 1, 1 };
         SDL_Rect d = map_rect_to_screen(renderer, &r);
@@ -625,10 +429,7 @@ int SDL_RenderDrawPoint(SDL_Renderer *renderer, int x, int y) {
 }
 
 int SDL_RenderDrawLine(SDL_Renderer *renderer, int x1, int y1, int x2, int y2) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     int px1 = map_coord(x1, renderer->logical_w, renderer->viewport.x, renderer->viewport.w);
     int py1 = map_coord(y1, renderer->logical_h, renderer->viewport.y, renderer->viewport.h);
     int px2 = map_coord(x2, renderer->logical_w, renderer->viewport.x, renderer->viewport.w);
@@ -652,10 +453,7 @@ int SDL_RenderDrawLine(SDL_Renderer *renderer, int x1, int y1, int x2, int y2) {
 }
 
 int SDL_RenderDrawRect(SDL_Renderer *renderer, const SDL_Rect *rect) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     SDL_Rect r;
     if (rect) {
         r = map_rect_to_screen(renderer, rect);
@@ -672,10 +470,7 @@ int SDL_RenderDrawRect(SDL_Renderer *renderer, const SDL_Rect *rect) {
 }
 
 int SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_Rect *rect) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return -1;
-    }
+    if (!check_renderer(renderer)) return -1;
     SDL_Rect r = rect ? map_rect_to_screen(renderer, rect) : renderer->viewport;
     fill_rect_raw(hoco_framebuffer(), SCREEN_W, SCREEN_W, SCREEN_H,
                   r.x, r.y, r.w, r.h, renderer->draw_color);
@@ -690,12 +485,9 @@ static int valid_texture_format(Uint32 format) {
 }
 
 SDL_Texture *SDL_CreateTexture(SDL_Renderer *renderer, Uint32 format, int access, int w, int h) {
-    if (renderer != &g_renderer || !g_renderer.active) {
-        set_error("invalid renderer");
-        return NULL;
-    }
+    if (!check_renderer(renderer)) return NULL;
     if (!valid_texture_format(format) || w <= 0 || h <= 0) {
-        set_error("unsupported texture format or size");
+        sdl2_set_error("unsupported texture format or size");
         return NULL;
     }
     /* TARGET works as STATIC: ports such as doomgeneric ask for it but never
@@ -703,12 +495,12 @@ SDL_Texture *SDL_CreateTexture(SDL_Renderer *renderer, Uint32 format, int access
     if (access != SDL_TEXTUREACCESS_STATIC &&
         access != SDL_TEXTUREACCESS_STREAMING &&
         access != SDL_TEXTUREACCESS_TARGET) {
-        set_error("invalid texture access");
+        sdl2_set_error("invalid texture access");
         return NULL;
     }
     /* Divide, because w * h may overflow. */
     if ((uint32_t)h > TEX_POOL_BYTES / 2u / (uint32_t)w) {
-        set_error("texture exceeds pool size");
+        sdl2_set_error("texture exceeds pool size");
         return NULL;
     }
     uint32_t pixels = (uint32_t)w * (uint32_t)h;
@@ -720,14 +512,14 @@ SDL_Texture *SDL_CreateTexture(SDL_Renderer *renderer, Uint32 format, int access
         }
     }
     if (!slot) {
-        set_error("too many textures");
+        sdl2_set_error("too many textures");
         return NULL;
     }
     uint32_t bytes = pixels * 2u;
     uint32_t aligned = (bytes + 15u) & ~15u;
     uint32_t offset = 0;
     if (pool_alloc(bytes, &offset) != 0) {
-        set_error("texture pool exhausted");
+        sdl2_set_error("texture pool exhausted");
         return NULL;
     }
     slot->active = 1;
@@ -752,38 +544,42 @@ void SDL_DestroyTexture(SDL_Texture *texture) {
     }
 }
 
+/* The part of the texture to access; fails if it is not all inside. */
+static int texture_area(const SDL_Texture *texture, const SDL_Rect *rect, SDL_Rect *area) {
+    *area = rect_or_all(rect, texture->w, texture->h);
+    if (area->x >= 0 && area->y >= 0 && area->w > 0 && area->h > 0 &&
+        area->x + area->w <= texture->w && area->y + area->h <= texture->h) {
+        return 1;
+    }
+    sdl2_set_error("texture rect out of bounds");
+    return 0;
+}
+
 int SDL_UpdateTexture(SDL_Texture *texture, const SDL_Rect *rect, const void *pixels, int pitch) {
     if (!texture || !texture->active || !pixels || pitch <= 0) {
-        set_error("invalid texture update");
+        sdl2_set_error("invalid texture update");
         return -1;
     }
-    int rx = rect ? rect->x : 0;
-    int ry = rect ? rect->y : 0;
-    int rw = rect ? rect->w : texture->w;
-    int rh = rect ? rect->h : texture->h;
-    if (rx < 0 || ry < 0 || rw <= 0 || rh <= 0 ||
-        rx + rw > texture->w || ry + rh > texture->h) {
-        set_error("texture rect out of bounds");
-        return -1;
-    }
+    SDL_Rect r;
+    if (!texture_area(texture, rect, &r)) return -1;
 
     const uint8_t *src_bytes = (const uint8_t *)pixels;
-    for (int row = 0; row < rh; ++row) {
-        uint16_t *dst = texture->pixels + (ry + row) * texture->w + rx;
+    for (int row = 0; row < r.h; ++row) {
+        uint16_t *dst = texture->pixels + (r.y + row) * texture->w + r.x;
         const uint8_t *srow = src_bytes + row * pitch;
         if (texture->format == SDL_PIXELFORMAT_RGB565) {
             const uint16_t *s16 = (const uint16_t *)srow;
-            for (int col = 0; col < rw; ++col) {
+            for (int col = 0; col < r.w; ++col) {
                 dst[col] = s16[col];
             }
         } else if (texture->format == SDL_PIXELFORMAT_RGB555) {
             const uint16_t *s16 = (const uint16_t *)srow;
-            for (int col = 0; col < rw; ++col) {
+            for (int col = 0; col < r.w; ++col) {
                 dst[col] = unpack_rgb555_to_565(s16[col]);
             }
         } else {
             const uint32_t *s32 = (const uint32_t *)srow;
-            for (int col = 0; col < rw; ++col) {
+            for (int col = 0; col < r.w; ++col) {
                 dst[col] = unpack_xrgb8888_to_565(s32[col]);
             }
         }
@@ -793,23 +589,16 @@ int SDL_UpdateTexture(SDL_Texture *texture, const SDL_Rect *rect, const void *pi
 
 int SDL_LockTexture(SDL_Texture *texture, const SDL_Rect *rect, void **pixels, int *pitch) {
     if (!texture || !texture->active || !pixels || !pitch) {
-        set_error("invalid lock");
+        sdl2_set_error("invalid lock");
         return -1;
     }
     if (texture->format != SDL_PIXELFORMAT_RGB565) {
-        set_error("LockTexture requires RGB565");
+        sdl2_set_error("LockTexture requires RGB565");
         return -1;
     }
-    int rx = rect ? rect->x : 0;
-    int ry = rect ? rect->y : 0;
-    int rw = rect ? rect->w : texture->w;
-    int rh = rect ? rect->h : texture->h;
-    if (rx < 0 || ry < 0 || rw <= 0 || rh <= 0 ||
-        rx + rw > texture->w || ry + rh > texture->h) {
-        set_error("lock rect out of bounds");
-        return -1;
-    }
-    *pixels = texture->pixels + ry * texture->w + rx;
+    SDL_Rect r;
+    if (!texture_area(texture, rect, &r)) return -1;
+    *pixels = texture->pixels + r.y * texture->w + r.x;
     *pitch = texture->w * 2;
     return 0;
 }
@@ -820,14 +609,13 @@ void SDL_UnlockTexture(SDL_Texture *texture) {
 
 int SDL_RenderCopy(SDL_Renderer *renderer, SDL_Texture *texture,
                    const SDL_Rect *srcrect, const SDL_Rect *dstrect) {
-    if (renderer != &g_renderer || !g_renderer.active || !texture || !texture->active) {
-        set_error("invalid render copy");
+    if (!check_renderer(renderer)) return -1;
+    if (!texture || !texture->active) {
+        sdl2_set_error("invalid texture");
         return -1;
     }
-    int sx = srcrect ? srcrect->x : 0;
-    int sy = srcrect ? srcrect->y : 0;
-    int sw = srcrect ? srcrect->w : texture->w;
-    int sh = srcrect ? srcrect->h : texture->h;
+    SDL_Rect s = rect_or_all(srcrect, texture->w, texture->h);
+    int sx = s.x, sy = s.y, sw = s.w, sh = s.h;
     if (sx < 0) { sw += sx; sx = 0; }
     if (sy < 0) { sh += sy; sy = 0; }
     if (sx + sw > texture->w) sw = texture->w - sx;
@@ -875,134 +663,4 @@ void SDL_RenderPresent(SDL_Renderer *renderer) {
     if (renderer == &g_renderer && g_renderer.active) {
         hoco_present();
     }
-}
-
-/* --- Events & Keyboard --- */
-
-int SDL_PollEvent(SDL_Event *event) {
-    if (!g_initialized) return 0;
-    pump_buttons();
-    if (g_ev_head == g_ev_tail) return 0;
-    if (event) copy_bytes(event, &g_events[g_ev_head], sizeof(*event));
-    g_ev_head = (g_ev_head + 1u) % EVENT_QUEUE_CAP;
-    return 1;
-}
-
-const Uint8 *SDL_GetKeyboardState(int *numkeys) {
-    if (g_initialized) pump_buttons();
-    if (numkeys) *numkeys = SDL_NUM_SCANCODES;
-    return g_keystate;
-}
-
-/* --- Time --- */
-
-Uint32 SDL_GetTicks(void) {
-    return g_initialized ? hoco_ticks_ms() : 0u;
-}
-
-void SDL_Delay(Uint32 ms) {
-    if (g_initialized) hoco_sleep_ms(ms);
-}
-
-/* --- Audio --- */
-
-/* Both the app's callback and the queue play through the SDK's pull stream.
- * The SDK's own PCM queue can neither pause nor clear. The SDK calls this only
- * from its poll points, so nothing here needs locking. */
-static void audio_stream_trampoline(int16_t *out, uint32_t count, void *user) {
-    (void)user;
-    if (g_audio_cb) {
-        g_audio_cb(g_audio_userdata, (Uint8 *)out, (int)(count * 2u));
-        return;
-    }
-    for (uint32_t i = 0; i < count; ++i) {
-        out[i] = g_audio_queue_in == g_audio_queue_out
-                     ? 0
-                     : g_audio_queue[g_audio_queue_out++ % AUDIO_QUEUE_CAP];
-    }
-}
-
-SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int iscapture,
-                                      const SDL_AudioSpec *desired,
-                                      SDL_AudioSpec *obtained,
-                                      int allowed_changes) {
-    (void)device;
-    (void)allowed_changes;
-    if (!g_initialized || iscapture || !desired || g_audio_open) {
-        set_error("invalid audio open");
-        return 0;
-    }
-    if (desired->format != AUDIO_S16SYS || desired->channels != 1 ||
-        (desired->freq != 8000 && desired->freq != 16000)) {
-        set_error("unsupported audio spec (need mono S16 8000/16000 Hz)");
-        return 0;
-    }
-    if (hoco_audio_open((uint32_t)desired->freq) != 0) {
-        set_error("hoco_audio_open failed");
-        return 0;
-    }
-    g_audio_open = 1;
-    g_audio_paused = 1;
-    SDL_ClearQueuedAudio(1);
-    g_audio_cb = desired->callback;
-    g_audio_userdata = desired->userdata;
-    if (obtained) {
-        copy_bytes(obtained, desired, sizeof(*obtained));
-        obtained->silence = 0;
-        obtained->samples = desired->samples ? desired->samples : 256u;
-        obtained->size = (Uint32)obtained->samples * 2u;
-    }
-    return 1u;
-}
-
-void SDL_PauseAudioDevice(SDL_AudioDeviceID dev, int pause_on) {
-    if (dev != 1u || !g_audio_open) return;
-    g_audio_paused = pause_on ? 1 : 0;
-    hoco_audio_stream(g_audio_paused ? NULL : audio_stream_trampoline, NULL);
-}
-
-void SDL_LockAudioDevice(SDL_AudioDeviceID dev) {
-    (void)dev;
-}
-
-void SDL_UnlockAudioDevice(SDL_AudioDeviceID dev) {
-    (void)dev;
-}
-
-int SDL_QueueAudio(SDL_AudioDeviceID dev, const void *data, Uint32 len) {
-    if (dev != 1u || !g_audio_open || g_audio_cb || !data || (len & 1u)) {
-        set_error("invalid audio queue");
-        return -1;
-    }
-    uint32_t count = len / 2u;
-    if (count > AUDIO_QUEUE_CAP - (g_audio_queue_in - g_audio_queue_out)) {
-        set_error("audio queue full"); /* all or nothing, never a partial write */
-        return -1;
-    }
-    const int16_t *samples = (const int16_t *)data;
-    for (uint32_t i = 0; i < count; ++i) {
-        g_audio_queue[g_audio_queue_in++ % AUDIO_QUEUE_CAP] = samples[i];
-    }
-    return 0;
-}
-
-Uint32 SDL_GetQueuedAudioSize(SDL_AudioDeviceID dev) {
-    if (dev != 1u || !g_audio_open || g_audio_cb) return 0;
-    return (g_audio_queue_in - g_audio_queue_out) * 2u;
-}
-
-void SDL_ClearQueuedAudio(SDL_AudioDeviceID dev) {
-    if (dev != 1u) return;
-    g_audio_queue_in = 0;
-    g_audio_queue_out = 0;
-}
-
-void SDL_CloseAudioDevice(SDL_AudioDeviceID dev) {
-    if (dev != 1u || !g_audio_open) return;
-    hoco_audio_stream(NULL, NULL);
-    hoco_audio_close();
-    g_audio_open = 0;
-    g_audio_paused = 1;
-    g_audio_cb = NULL;
-    g_audio_userdata = NULL;
 }

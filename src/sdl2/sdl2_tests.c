@@ -1,4 +1,4 @@
-/* Host unit tests for src/sdl2/sdl2_hoco.c using an in-memory <hoco.h> mock. */
+/* Host unit tests for the SDL2 shim using an in-memory <hoco.h> mock. */
 
 #include <assert.h>
 #include <stdint.h>
