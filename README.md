@@ -27,17 +27,18 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 | --- | --- | --- |
 | CPU & SoC | C-SKY ABI v2; Taixin TXW81x / TXW818 candidate | Strong inference; SKU unconfirmed |
 | Storage | 32 MiB Macronix SPI NOR (`C2 20 19`), FAT16 at `0x65000` | Verified from local dump |
+| Boot loader | [Per-word cipher](docs/boot-encoding.md) decoded; [ID `0xad91`](docs/board-id.md), [SD boot](docs/boot.md#sd-card-boot) | Verified from local dump |
 | App format | Flat binary at `0x38000000` in `.dfxz` (CRC16 + XZ) | Verified (101/101 stock files) |
-| Toolchain | C-SKY GCC 6.3.0, CMake/Ninja, SDL2 shim, `flash.py` | Working via `source ./activate` |
+| Toolchain | C-SKY GCC 6.3.0, CMake/Ninja, SDL2 shim, `flash.py`, `boot.py` | Working via `source ./activate` |
 | LCD panel | Ribbon `FPC28E2005A1`; [GC9307 candidate](docs/panel.md) | Strong inference; panel ID unread |
 | [Board layer](src/board/README.md) | Board ID, panel wake-up, watchdog, mute, menu return | Host tests only |
-| Bring-up | [Board ID](docs/board-id.md), buttons, UART log, JTAG2 | Untested on live hardware |
+| Bring-up | [JTAG2](docs/debug.md), RAM upload, live LCD, buttons and audio | Untested on live hardware |
 
 ## Jump in
 
-- **Hardware hackers:** Find the board ID. Listen for the
-  [UART log](docs/debug.md#uart-log) or [capture the LCD bus](docs/panel.md).
-  Neither needs a flash write.
+- **Hardware hackers:** Attach read-only [JTAG2](docs/debug.md) via a
+  [probe](docs/probe.md), or [capture the LCD bus](docs/panel.md). Neither
+  needs a flash write.
 - **Game porters:** Write against the SDL2 shim and try it on the desktop with
   `bl903 run`. HOCO Q47 is a close cousin.
 - **Demoscene coders:** Push 240 MHz CK803 software rendering and 8-bit
@@ -51,6 +52,7 @@ source ./activate
 bl903 test
 bl903 build hello
 python3 tools/flash.py inspect /path/to/backup.bin
+python3 tools/boot.py inspect /path/to/backup.bin
 ```
 
 ## Documentation
