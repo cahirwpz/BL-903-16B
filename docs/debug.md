@@ -20,8 +20,8 @@ CK-Link / TX-CLINK for debug and TXLink-Lite for production [R6], [R7].
 | Both | VREF | I/O reference | `VCC` (3.3 V) |
 
 Table 1 follows Taixin's FAQ [R6] and schematic guide [R14]. A TXW817 report
-[R8] swaps PA9/PA10 clock/data, so verify direction first. Pin numbers
-assume a TXW818 QFN68 package [R4].
+[R8] swaps PA9/PA10 clock/data, while another TXW817 report
+[R20] agrees with Table 1. Pin numbers assume a TXW818 QFN68 package [R4].
 
 ## Probing your unit
 
@@ -50,8 +50,8 @@ not tested this.
    to GND and `VCC`.
 3. Under normal power, measure the SoC I/O rail (not battery voltage).
    Restore isolated NOR VCC, share GND and avoid dual power sources.
-4. Attach CK-Link Lite V2 and T-Head Debug Server at 120 kHz [R7]. Select
-   C-SKY JTAG2 and detect only—no erase, flash or load.
+4. Attach a [CK-Link probe](probe.md) at 120 kHz [R7]. Detect only—no
+   erase, flash or load.
 5. Record CPU type, debug ID, breakpoints and memory map. Inspect SRAM and
    PSRAM against [runtime notes](runtime.md).
 6. With a tested recovery path, test a 32 MiB NOR algorithm on a spare
@@ -64,8 +64,8 @@ Do not short flash pins or force rails.
 
 ## Tools
 
-- CK-Link Lite V2 and T-Head Debug Server; independent notes cover Linux
-  GDB [R9].
+- [CK-Link probe and DebugServer](probe.md), with GDB [R9]. OpenOCD has no
+  C-SKY target (checked at `3afb6b9`, 2026-12-24).
 - C-SKY Flash Programmer needs a target flash algorithm [R7], [R8]. TXW817
   success does not prove 32 MiB NOR support.
 - TL866II+ remains the proven read and recovery tool.
@@ -82,3 +82,4 @@ clip. Flash support still needs verification.
 [R9]: references.md#r9
 [R14]: references.md#r14
 [R17]: references.md#r17
+[R20]: references.md#r20

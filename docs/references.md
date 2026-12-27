@@ -13,8 +13,7 @@ Use these labels when adding findings:
   wiring hardware.
 - **Unknown**: not yet measured or decoded.
 
-External docs are linked, not copied. Linked projects are independent; no
-endorsement is implied.
+External docs are linked, not copied. Linked projects are independent.
 
 ## R1
 
@@ -84,8 +83,7 @@ on txw.ac).
 ## R12
 
 [GNU binutils C-SKY opcode definitions](https://sourceware.org/git/?p=binutils-gdb.git;a=blob;f=opcodes/csky-opc.h;hb=HEAD)
-— instruction table used to check leading bytes by hand. Not a full
-disassembly.
+— instruction table for checking leading bytes by hand.
 
 ## R13
 
@@ -125,3 +123,20 @@ matches ours by SHA-256, but the full flash images differ.
 (read 2026-12-27, SHA-256
 `d66bcbdd8c4e0442ebf2bda09fa5ca9b954e3211c5455c3a53836d82c61877b3`).
 Covers panel ID, status bits and commands of our likely LCD controller.
+
+## R19
+
+[cjacker/cklink-lite-fw-convertor](https://github.com/cjacker/cklink-lite-fw-convertor/tree/d4c5137300a03f2367e83b2f57e8ec991c063684)
+(commit `d4c5137`, 2023-03-02) — Blue Pill CK-Link firmware and pin map.
+
+## R20
+
+[DIGIALLL/txw81x-jtag2-esp32c3](https://github.com/DIGIALLL/txw81x-jtag2-esp32c3/tree/5d2c8b626a812281f13e1978de16dcb2a94d77a2)
+(commit `5d2c8b6`, 2026-11-10) — MIT JTAG2 programmer. On one TXW817 board,
+`PA10` is clock and `PA9` is data.
+
+## R21
+
+[T-Head Debugger Server user guide V4.18](https://whycan.com/files/members/14484/T-Head+Debugger+Server+User+Guide.pdf)
+(read 2026-12-27, SHA-256
+`c45fd650f4fc1cd792202d3392a0b19d5434d68e99167676550ea014b090adf1`).
