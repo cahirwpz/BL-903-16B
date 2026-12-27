@@ -17,3 +17,31 @@ repos:
         args: [-x]
         files: ^(activate|setup/.*\.sh)$
         types: [file]
+
+  - repo: local
+    hooks:
+      - id: cogload                  # Length and readability limits, see checks/cogload.py
+        name: cogload
+        entry: .venv/bin/python3 checks/cogload.py
+        language: system
+        types: [markdown]
+
+      - id: links                    # Relative links and anchors resolve
+        name: links
+        entry: .venv/bin/python3 checks/links.py
+        language: system
+        types: [markdown]
+
+      - id: pins                     # Every external input is pinned
+        name: pins
+        entry: .venv/bin/python3 checks/pins.py
+        language: system
+        files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
+        pass_filenames: false
+
+      - id: checks-unittest          # Unit tests for checks/
+        name: checks unittest
+        entry: .venv/bin/python3 -m unittest discover -s checks -p '*_tests.py'
+        language: system
+        files: ^checks/.*\.py$
+        pass_filenames: false
