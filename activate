@@ -1,0 +1,32 @@
+#!/bin/bash
+# This file must be used with "source ./activate" in the repository root.
+# setup/Makefile sets up the environment; this file adds it to the shell.
+
+# The venv and requirements.txt resolve against $(pwd).
+# zsh names the sourced file in $0 at top level; bash in BASH_SOURCE.
+if ! [ "${BASH_SOURCE[0]:-$0}" -ef ./activate ]; then
+  BL903_TOP=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)
+  echo "activate: must be sourced from ${BL903_TOP}, not $(pwd)"
+  echo "  cd ${BL903_TOP} && source ./activate"
+  unset BL903_TOP
+  return 1
+fi
+
+# setup/check-packages.sh checks the rest, but make must run it.
+if ! command -v make >/dev/null; then
+  echo "activate: missing packages: make"
+  echo "  Run: sudo apt-get install make"
+  return 1
+fi
+
+# shellcheck source=/dev/null
+if ! { make -s -j"$(nproc)" -f setup/Makefile && source .venv/bin/activate; }; then
+  echo "BL-903-16B environment setup failed!"
+  return 1
+fi
+
+PATH="$(pwd)/.venv/csky-elfabiv2/bin:${PATH}"
+export PATH
+hash -r 2>/dev/null || true
+
+echo "BL-903-16B environment in $(pwd) configured!"

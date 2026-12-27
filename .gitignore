@@ -1,4 +1,6 @@
 # Keep original firmware, extracted content and local builds outside Git.
+.venv/
+/setup/build/
 /private/
 /dumps/
 /backups/
