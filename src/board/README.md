@@ -34,7 +34,7 @@ the watchdog may reset the console.
 | [sdk_io.h](sdk_io.h) | Hooks into the SDK's register macros, included by the build |
 | [panel.c](panel.c), [panel.h](panel.h) | Wake a known [LCD panel](../../docs/panel.md) that is asleep |
 | [board_io.h](board_io.h) | Register access that host tests can replace |
-| `*_tests.c` | Host tests, run by `bl903 test` |
+| `*_tests.c` | Host tests, run by `bl903 test`; `sdk_io_tests.c` runs real SDK code |
 
 `bl903 upload` builds with `BL903_KEEP_JTAG`. That leaves the
 [JTAG pins](../../docs/probe.md#run-an-app-from-ram) alone, so SELECT and X do

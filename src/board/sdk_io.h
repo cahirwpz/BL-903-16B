@@ -10,14 +10,15 @@
 #include <stdint.h>
 
 #include "board_id.h"
+#include "board_io.h"
 
 static inline uint32_t bl903_sdk_read(uintptr_t address) {
-    uint32_t value = *(volatile const uint32_t *)address;
+    uint32_t value = BOARD_READ(address);
     return address == BL903_APFD_ID_ADDR ? bl903_sdk_id_word(value) : value;
 }
 
 static inline void bl903_sdk_write(uintptr_t address, uint32_t value) {
-    *(volatile uint32_t *)address = value;
+    BOARD_WRITE(address, value);
 }
 
 /* Every SDK wait loop polls the timer, so feeding here covers them all. */
@@ -51,6 +52,6 @@ static inline void bl903_sdk_button_write(uintptr_t address, uint32_t value) {
 #define TIME_WRITE(a, v) bl903_sdk_write((a), (v))
 #define AUDIO_READ(a) bl903_sdk_read(a)
 #define AUDIO_WRITE(a, v) bl903_sdk_audio_write((a), (v))
-#define AUDIO_SYNC() __asm__ volatile("sync" ::: "memory")
+#define AUDIO_SYNC() BOARD_SYNC()
 
 #endif /* BL903_SDK_IO_H */
