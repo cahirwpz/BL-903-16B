@@ -1,7 +1,7 @@
 # Application format and memory map
 
-FAT directory layout, DFXZ executable wrapper and reference CPU memory map.
-See [flash layout](flash.md) for SPI NOR offsets and FAT16 geometry.
+FAT directory layout, container formats and reference CPU memory map. See
+[flash layout](flash.md) for SPI NOR offsets and FAT16 geometry.
 
 ## Directory and file types
 
@@ -15,14 +15,11 @@ YogaGameData/
     GAME6/RESOURCE/
 ```
 
-The six game groups hold 27, 8, 11, 9, 8 and 37 titles. Menu and game
-binaries use DFXZ wrappers. Resource banks (`.bin`) and previews (`.xmp`) are
-data, not executables.
+The six game groups hold 27, 8, 11, 9, 8 and 37 titles. Each group has 12
+localized `GameList*.txt` catalogs (72 ASCII/UTF-8 files total), plus one
+model tag file. The boot logo in `LOGO/` is a 320 × 240 RGB565 BMP.
 
-Catalogs support several languages. The boot logo is a 320 × 240 RGB565 BMP.
-No stock files or resources are stored in this repo.
-
-## Native application format
+## Container formats
 
 ```text
 Offset 0    uint16 little-endian CRC-16/KERMIT over decompressed image
@@ -30,15 +27,21 @@ Offset 2    XZ stream (LZMA2)
 ```
 
 CRC-16/KERMIT uses poly `0x1021` (reflected `0x8408`), init 0, reflected I/O
-and xorout 0. Its test vector for ASCII `"123456789"` is `0x2189`.
+and xorout 0. Its check vector for `"123456789"` is `0x2189`.
 
-All 101 stock DFXZ images passed decompression and CRC checks. Their common
-first little-endian word is `0x38000A68`, matching a `0x38000000` load base.
-Decompressed sizes range from 174,744 to 229,420 bytes.
+All 377 files in the examined image match formats documented by Q47 [R2]:
 
-No application payload is shipped here. The Q47 SDK uses XZ CRC64 and a
-32 KiB LZMA2 dictionary [R2]. Treat those settings as a starting point, not a
-proven limit; extra loader checks remain possible.
+- **DFXZ apps (101/101 valid):** 1 menu and 100 games, CRC64 XZ. Common first
+  word is `0x38000A68` (`0x38000000` load base); raw sizes span
+  174,744–229,420 bytes.
+- **XMP previews (100/100 valid):** same CRC16+XZ wrapper around 13,984-byte
+  94 × 74 RGB565 BMPs.
+- **Resource `.bin` banks (102/102):** 100 game banks (3–7 sections) and 2
+  menu banks (up to 62). Offset `0x0` holds CRCs, `0x400` the count, and
+  `0x404 + 12*id` each record (`0` raw, `2` CRC16+XZ).
+
+No stock assets ship here. Q47's XZ CRC64 and 32 KiB window [R2] are a
+starting point. Extra loader checks may still exist.
 
 ## CPU memory map
 
@@ -50,7 +53,7 @@ proven limit; extra loader checks remain possible.
 | `0x20000000..0x20043FFF` | 272 KiB SRAM | Q47 / reference device |
 | `0x20043800..0x20043BFF` | APFD inherited loader record | Address/tag match; semantics unverified |
 
-These CPU addresses are distinct from raw SPI NOR flash offsets. See
+CPU addresses are distinct from raw SPI NOR flash offsets. See
 [development](development.md) for the homebrew bring-up plan.
 
 [R2]: references.md#r2

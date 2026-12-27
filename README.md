@@ -37,15 +37,19 @@ revisions may differ.
 - [Debug and programming interfaces](docs/debug.md)
 - [Development plan and open questions](docs/development.md)
 - [References and evidence policy](docs/references.md)
+- [Working rules and repository guardrails](AGENTS.md)
 
-## Read-only verification
+## Flash image tool
 
-A stdlib Python 3 tool checks FAT16 geometry, allocation chains and DFXZ
-wrappers. It prints aggregate metadata only. It never extracts files, modifies
-images or talks to a programmer.
+`tools/flash.py` inspects, lists, unpacks and packs 32 MiB flash images via
+`fatfs-ng`, without root. `inspect` and `list` are read-only.
 
 ```sh
-python3 tools/inspect_flash.py /path/to/your-own-backup.bin
+source ./activate
+python3 tools/flash.py inspect /path/to/your-own-backup.bin
+python3 tools/flash.py list /path/to/your-own-backup.bin
+python3 tools/flash.py unpack /path/to/your-own-backup.bin extracted/
+python3 tools/flash.py pack extracted/ /path/outside/repo/repacked.bin
 ```
 
 See [flash notes](docs/flash.md) for expected results and limits.
