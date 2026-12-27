@@ -34,15 +34,16 @@ revisions may differ.
 - [Board, SoC, pinout and peripheral candidates](docs/board.md)
 - [SPI NOR, read procedure, flash map and FAT16](docs/flash.md)
 - [Directory layout, DFXZ format and memory map](docs/format.md)
+- [Executable runtime, MMIO map and APFD handoff](docs/runtime.md)
 - [Debug and programming interfaces](docs/debug.md)
 - [Development plan and open questions](docs/development.md)
 - [References and evidence policy](docs/references.md)
-- [Working rules and repository guardrails](AGENTS.md)
 
-## Flash image tool
+## Flash and container tools
 
 `tools/flash.py` inspects, lists, unpacks and packs 32 MiB flash images via
-`fatfs-ng`, without root. `inspect` and `list` are read-only.
+`fatfs-ng`, without root. `tools/dfxz.py` verifies, unwraps and wraps `.dfxz`
+and `.xmp` containers.
 
 ```sh
 source ./activate
@@ -50,15 +51,16 @@ python3 tools/flash.py inspect /path/to/your-own-backup.bin
 python3 tools/flash.py list /path/to/your-own-backup.bin
 python3 tools/flash.py unpack /path/to/your-own-backup.bin extracted/
 python3 tools/flash.py pack extracted/ /path/outside/repo/repacked.bin
+python3 tools/dfxz.py verify extracted/fs/YogaGameData/GAMECODE/app.dfxz
 ```
 
-See [flash notes](docs/flash.md) for expected results and limits.
+See [flash notes](docs/flash.md) and [runtime notes](docs/runtime.md).
 
 ## Scope
 
-This repo holds docs and an original check tool only. It omits retail
-firmware, bootloaders, ROMs, executables, artwork, audio, vendor SDKs, serials
-and PCB photos. The retail link is for identification only.
+This repo holds docs and original tools only; see [working rules](AGENTS.md).
+It omits retail firmware, bootloaders, ROMs, executables, artwork, audio,
+vendor SDKs, serials and PCB photos. The retail link is for ID only.
 
 Keep personal flash backups and extracted files outside Git and its history.
 No link to or endorsement by any retailer or chip vendor is implied.

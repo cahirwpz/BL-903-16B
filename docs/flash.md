@@ -24,12 +24,12 @@ SKU. Confirm pinout, status registers, erase size and addressing before
 writing.
 
 U7 was read with a TL866II+, SOIC16 clip and `minipro` 0.7.4. First reads
-gave all ones and overcurrent, even with batteries out and SW1 OFF. Cutting
-U7's VCC trace yielded the JEDEC ID and a full 32 MiB dump.
+gave all ones and overcurrent with batteries out and SW1 OFF. Cutting U7's VCC
+trace gave the JEDEC ID and a 32 MiB dump.
 
-Bridge the cut with a removable jumper for normal use. Never isolate GND
-alone, remove batteries first and avoid dual supplies. VCC isolation may not
-block all backfeeding; check bus contention before power-up.
+Bridge the cut with a removable jumper. Never isolate GND alone, remove
+batteries first and avoid dual supplies. Check for backfeeding before normal
+power-up.
 
 ```sh
 minipro -a 16
@@ -48,15 +48,16 @@ CPU addresses.
 
 | Start | End | Size | Description |
 | --- | --- | --- | --- |
-| `0x0000000` | `0x0065000` | 404 KiB | Non-FAT boot/config area, partly encoded |
+| `0x0000000` | `0x0065000` | 404 KiB | Non-FAT boot (`0x5A69`, `0x18000000`), high entropy |
 | `0x0065000` | `0x0066000` | 4 KiB | FAT16 boot sector |
 | `0x0066000` | `0x006A000` | 16 KiB | Single FAT (4 logical sectors) |
 | `0x006A000` | `0x006E000` | 16 KiB | Root directory (512 entries) |
 | `0x006E000` | `0x1FF4000` | ~31.5 MiB | Cluster data area |
-| `0x1FF4000` | `0x2000000` | 48 KiB | Unidentified tail, not all erased |
+| `0x1FF4000` | `0x2000000` | 48 KiB | Tail: `0xFF` except 520 B `syscfg` at `0x1FFE000` |
 
-The boot area is undecoded; encryption or signing is unconfirmed. Never
-overwrite it or assume the 48 KiB tail is unused.
+`boot.bin` starts with `0x5A69` and `0x55AA` at `0x24`, with ~7.99 entropy in
+`0x4000..0x64000` (observed; undecoded). The tail holds `0x1234` and SDK
+`syscfg` bytes at `0x1FFE000` (strong inference). Keep both intact.
 
 ### FAT16 volume
 
@@ -92,6 +93,7 @@ dd if=/path/to/your-own-backup.bin of=/path/outside/repo/volume.img \
    bs=4096 skip=101 count=8079 status=progress
 ```
 
-The Python inspection tool needs no mount or root rights.
+`tools/flash.py` inspects, lists, unpacks and packs images with no mount or
+root rights.
 
 [R5]: references.md#r5

@@ -84,3 +84,9 @@ on txw.ac).
 [GNU binutils C-SKY opcode definitions](https://sourceware.org/git/?p=binutils-gdb.git;a=blob;f=opcodes/csky-opc.h;hb=HEAD)
 — instruction table used to check leading bytes by hand. Not a full
 disassembly.
+
+## R13
+
+[NonPIayerCharacter/OpenTXW81X](https://github.com/NonPIayerCharacter/OpenTXW81X/tree/05bd1742cd07e6d91f1276ca87baae374e156798)
+— public TXW81x tree (commit `05bd1742`). Checked `txw81x.h` base addresses
+read-only; no code imported.

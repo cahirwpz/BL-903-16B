@@ -23,7 +23,7 @@ vendor SDK or proprietary library is used.
 | Buttons / GPIO | Q47 pin map | D-pad, A/B, HOME, START; unmapped |
 | LCD | Q47 panel init | Controller and bus unknown |
 | Audio | Q47 driver | `8002D` amp; route unknown |
-| Loader | Q47 menu/return ABI | Similar clues; untested |
+| Loader | Q47 menu/return (`0:/`, `APFD[0x169]=1`) | NOR path (`1:/`, `APFD[0x169]=0`) observed; untested |
 
 Do not run Q47's SD installer on this console. Storage, pins, menu discovery,
 raw BIN rules and return-to-menu behaviour may differ.
@@ -39,7 +39,9 @@ raw BIN rules and return-to-menu behaviour may differ.
 
 ### Software bring-up
 
-- [ ] Install the C-SKY toolchain [R10] (Xuantie-800 Tools V3.10.33, GCC 6.3.0).
+- [x] Install the C-SKY toolchain [R10] (via `source ./activate`; GCC 6.3.0).
+- [ ] Read 16-bit board ID at `0x20043804` ([runtime](runtime.md)) to resolve
+  exact GPIO pins.
 - [ ] Build a minimal colour-bar test app with no storage writes.
 - [ ] Run from RAM via debugger, or test a private flash copy keeping pre-FAT
   and tail intact.

@@ -54,6 +54,7 @@ starting point. Extra loader checks may still exist.
 | `0x20043800..0x20043BFF` | APFD inherited loader record | Address/tag match; semantics unverified |
 
 CPU addresses are distinct from raw SPI NOR flash offsets. See
-[development](development.md) for the homebrew bring-up plan.
+[runtime](runtime.md) for startup, MMIO and APFD details, `tools/dfxz.py` for
+wrapping, and [development](development.md) for bring-up.
 
 [R2]: references.md#r2
