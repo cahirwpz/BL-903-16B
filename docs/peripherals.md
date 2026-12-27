@@ -53,7 +53,7 @@ Mix voices in software into the mono s16 PCM ring. [R13] lists 8, 11.025,
 ~150 ms startup [R2].
 
 Output drives the mono speaker via the `8002D` amp and volume wheel; see
-[board](board.md). Stock apps on the default path mute with
+[hardware](hardware.md). Stock apps on the default path mute with
 `PA12` ([startup](startup.md#uart-log-gate)).
 
 ## Bring-up checks

@@ -12,7 +12,7 @@ Expect cheap plastic, four AAA cells, a mono speaker and zero 2D GPU. No
 sprite blitter, no hardware synth, and we have not run homebrew on our unit
 yet.
 
-[Another project](docs/boards.md#lessons-from-bl903-homebrew) reports homebrew
+[Another project](docs/board-id.md#lessons-from-bl903-homebrew) reports homebrew
 running on the same board marking.
 
 Under the hood, it is not a locked-down NES-on-a-chip. You get a 32-bit
@@ -31,7 +31,7 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 | Toolchain | C-SKY GCC 6.3.0, CMake/Ninja, SDL2 shim, `flash.py` | Working via `source ./activate` |
 | LCD panel | Ribbon `FPC28E2005A1`; [GC9307 candidate](docs/panel.md) | Strong inference; panel ID unread |
 | Board layer | Board ID, panel wake-up, watchdog, mute, menu return | Host tests only |
-| Bring-up | [Board ID](docs/boards.md), buttons, UART log, JTAG2 | Untested on live hardware |
+| Bring-up | [Board ID](docs/board-id.md), buttons, UART log, JTAG2 | Untested on live hardware |
 
 ## Jump in
 
@@ -59,12 +59,12 @@ python3 tools/flash.py inspect /path/to/backup.bin
 
 | Document | Covers |
 | --- | --- |
-| [board.md](docs/board.md) | SoC specs, reference-design delta and feature mods |
+| [hardware.md](docs/hardware.md) | SoC specs, reference-design delta and feature mods |
 | [cpu.md](docs/cpu.md) | CK803S pipeline, registers, cache and no-float rule |
 | [peripherals.md](docs/peripherals.md) | Display, 2D, DMA and audio capabilities for apps |
 | [flash.md](docs/flash.md) | SPI NOR chip, read procedure, flash map and FAT16 |
 | [format.md](docs/format.md) | Directory layout, DFXZ/XMP formats and memory map |
-| [boards.md](docs/boards.md) | Board IDs, hardware selection and our board layer |
+| [board-id.md](docs/board-id.md) | Board IDs, hardware selection and our board layer |
 | [panel.md](docs/panel.md) | LCD panel match, likely controller and board ID hints |
 | [startup.md](docs/startup.md) | Stock startup: clock, watchdog, log, panel, menu return |
 | [runtime.md](docs/runtime.md) | Executable startup, MMIO bases and APFD handoff |

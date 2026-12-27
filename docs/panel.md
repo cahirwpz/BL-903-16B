@@ -32,7 +32,7 @@ menu and one app agree on which boards use the matching setup.
 | `0xad97` | `0xe8` | Direct GPIO |
 | `0xad9b` | `0xe8` | Direct GPIO, plus `PA0` and `PA1` |
 | `0xad9c` | `0xe8` | Direct GPIO, plus an analog input |
-| `0xad98` | `0xe8` | Shift register; [refused](boards.md) by our layer |
+| `0xad98` | `0xe8` | Shift register; [refused](board-id.md) by our layer |
 
 If the match holds, our board ID is one of these five.
 

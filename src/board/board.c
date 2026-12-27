@@ -1,5 +1,5 @@
 /* Board selection, cache, backlight, watchdog and menu return for BL-903-16B.
- * Evidence and confidence for each step: docs/boards.md.
+ * Evidence and confidence for each step: docs/board-id.md.
  */
 
 #include "board.h"

@@ -16,7 +16,7 @@
 
 /* Stock apps send these IDs to separate display and input setup code. Every
  * other ID takes the default path, which HOCO's Q47 drivers follow.
- * See docs/boards.md. */
+ * See docs/board-id.md. */
 static inline int bl903_id_is_default_path(uint32_t id) {
     switch (id) {
     case 0xac56u:

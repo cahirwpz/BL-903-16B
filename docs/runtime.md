@@ -55,7 +55,7 @@ The stock runtime reads a 1024-byte `APFD` block at SRAM `0x20043800`
 | `+0x3ff` | Zero-sum checksum over 1024 bytes | Observed in `.dfxz` + [R2] |
 
 Button, LCD and mute pins depend on the ID at `0x20043804`. See
-[boards](boards.md) for the known paths.
+[board-id](board-id.md) for the known paths.
 
 ## Toolchain workflow
 

@@ -14,7 +14,7 @@ untouched under `third_party/hoco-public`. No vendor SDK or proprietary library 
 
 Our bare-metal SDL2 shim lives in `src/sdl2/`, with a sample app in
 `src/apps/hello/`. Board selection lives in `src/board/`; see
-[boards](boards.md).
+[board-id](board-id.md).
 
 ### Differences that matter
 
@@ -24,7 +24,7 @@ Our bare-metal SDL2 shim lives in `src/sdl2/`, with a sample app in
 | --- | --- | --- |
 | Storage | SD card, 512 B sectors | SPI NOR, 4096 B FAT sectors |
 | App memory | PSRAM base `0x38000000`, CK803S | Matching startup; PSRAM size unmeasured |
-| Buttons / GPIO | Q47 pin map | D-pad, A/B, HOME, START; map depends on [board ID](boards.md) |
+| Buttons / GPIO | Q47 pin map | D-pad, A/B, HOME, START; map depends on [board ID](board-id.md) |
 | LCD | Q47 panel init | Same default pins in stock code; controller unknown |
 | Audio | Q47 driver | `8002D` amp; route unknown |
 | Loader | Q47 menu/return (`0:/`, `APFD[0x169]=1`) | NOR; [empty path](startup.md#return-to-menu) selects menu |
@@ -46,10 +46,10 @@ raw BIN rules and return-to-menu behaviour may differ.
 - [x] Install the C-SKY toolchain [R10] (via `source ./activate`; GCC 6.3.0).
 - [x] Build a bare-metal SDL2 shim (`src/sdl2/`), board layer (`src/board/`) and
   sample `.dfxz` app. Only host tests have run.
-- [ ] Read our [board ID](boards.md), first via the UART log.
+- [ ] Read our [board ID](board-id.md), first via the UART log.
 - [ ] Run from RAM via debugger, or test a private flash copy keeping pre-FAT
   and tail intact.
-- [ ] Program a spare flash chip; stock apps may [reject it](boards.md).
+- [ ] Program a spare flash chip; stock apps may [reject it](board-id.md).
 - [ ] Test input, LCD and return-to-menu; benchmark RAM, clock, LCD, timer,
   DMA, 2D and audio.
 - [ ] Evaluate emulators only after original native code runs.
