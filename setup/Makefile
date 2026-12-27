@@ -22,7 +22,7 @@ ifneq ($(MAKECMDGOALS),clean)
 $(shell setup/keys.sh)
 endif
 
-.PHONY: all clean
+.PHONY: all clean debugserver
 
 all: setup/build/packages.ok .venv/.installed .venv/bin/bl903 .venv/csky-elfabiv2/bin/csky-elfabiv2-gcc third_party/hoco-public/sdk/include/hoco.h
 
@@ -57,6 +57,14 @@ setup/build/packages.ok: setup/check-packages.sh
 # script's hash. A target is a file that the script writes last.
 .venv/csky-elfabiv2/bin/csky-elfabiv2-gcc: $(KEYS)/csky-toolchain | .venv/.installed setup/build/packages.ok
 	@setup/install/csky-toolchain.sh
+
+# The GDB server for a CK-Link probe; see docs/probe.md. Not in all: it is
+# closed source, and only on-target debugging needs it.
+debugserver: .venv/debugserver/csky-debugserver
+	@ln -sfn ../debugserver/csky-debugserver $(BIN)/csky-debugserver
+
+.venv/debugserver/csky-debugserver: $(KEYS)/debugserver | .venv/.installed setup/build/packages.ok
+	@setup/install/debugserver.sh
 
 # Relocatable launcher for tools/bl903.py on PATH via .venv/bin.
 .venv/bin/bl903: | .venv/.installed
