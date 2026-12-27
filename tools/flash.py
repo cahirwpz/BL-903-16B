@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
-"""Inspect, unpack and pack 32 MiB BL-903-16B SPI NOR flash images."""
+"""Inspect, unpack and pack 32 MiB BL-903-16B SPI NOR flash images.
+
+Usage: flash.py {inspect|list|unpack|pack} ...
+
+Unpack writes boot.bin (0x0..0x65000), tail.bin (0x1FF4000..0x2000000) and
+fs/ outside Git. Pack preserves boot.bin and tail.bin verbatim, fills unused
+data clusters with 0xFF and rejects symlinks or volume overflow.
+
+fatfs-ng notes:
+- Call pyf_mkfs(..., n_fat=1, align=1, n_root=512, au_size=4096,
+  workarea_size=4096); Partition.mkfs() defaults to workarea_size=512, which
+  fails on 4 KiB sectors.
+- write_file() silently short-writes when the volume is full; verify
+  part.stat(path)["size"] == len(payload) after every write.
+"""
 
 import argparse
 import collections
