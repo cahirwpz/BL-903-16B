@@ -53,15 +53,15 @@ Mix voices in software into the mono s16 PCM ring. [R13] lists 8, 11.025,
 ~150 ms startup [R2].
 
 Output drives the mono speaker via the `8002D` amp and volume wheel; see
-[board](board.md). Mute GPIO dispatches on `APFD+0x4` and checks `APFD+0x156`
-([runtime](runtime.md)); the pin is unknown.
+[board](board.md). Stock apps on the default path mute with
+`PA12` ([startup](startup.md#uart-log-gate)).
 
 ## Bring-up checks
 
 - Benchmark PSRAM cache and `M2M_DMA` (1D and single-kick `BLKCPY`).
 - Test `OSD_RGB_256` scanout, global `ALPHA`, gamma LUTs and `CCM`.
 - Test `AUDAC` above 16 kHz plus hardware `AUALAW` and `AUFADE`.
-- Read `0x20043804` (`APFD+0x4`) to map the speaker mute GPIO pin.
+- Read `APFD+0x17c` and `+0x180` for the speaker mute pin and level.
 
 [R2]: references.md#r2
 [R4]: references.md#r4

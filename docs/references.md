@@ -111,3 +111,17 @@ and
 
 [T-Head XuanTie E803](https://www.xrvm.com/product/xuantie/E803) — official
 E803/CK803 core overview (3-stage pipeline, 16/32-bit ISA; read 2026-12-27).
+
+## R17
+
+[tomek10861/bl903-homebrew](https://github.com/tomek10861/bl903-homebrew/tree/bf7d563)
+(commit `bf7d563`, 2026-12-23) — GPL-3.0 SDK, emulator and demos for the same
+board marking. Read for facts only; no code imported. One stock app it traced
+matches ours by SHA-256, but the full flash images differ.
+
+## R18
+
+[GalaxyCore GC9307 datasheet](https://www.buydisplay.com/download/ic/GC9307.pdf)
+(read 2026-12-27, SHA-256
+`d66bcbdd8c4e0442ebf2bda09fa5ca9b954e3211c5455c3a53836d82c61877b3`).
+Covers panel ID, status bits and commands of our likely LCD controller.

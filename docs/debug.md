@@ -33,6 +33,15 @@ Check whether `PA9` or `PA10` share buttons or power nets before connecting
 a probe. Shared switches still work when open, unless firmware remaps the
 pins. Never attach probes to unverified power pads.
 
+## UART log
+
+[R17] reports stock logs on `PA12` (UART0 TX) at 921600 baud, 8N1. [R2] also
+finds UART0 TX there, shared with speaker mute. Stock code confirms the baud
+rate, but a [flag can turn the log off](startup.md#uart-log-gate).
+
+Check for 3.3 V levels, then connect only GND and the console's TX. We have
+not tested this.
+
 ## Bring-up checklist
 
 1. Confirm SoC package, pin-1 corner and datasheet rails (`VCC`, `VCC18`,
@@ -48,8 +57,10 @@ pins. Never attach probes to unverified power pads.
 6. With a tested recovery path, test a 32 MiB NOR algorithm on a spare
    chip. Skip chip erase.
 
-Firmware may remap `PA9`/`PA10`; TXLink-Lite is an alternative [R6]. Neither
-is proven here. Do not short flash pins or force rails.
+Stock code drives `PA10` early ([startup](startup.md)), so attaching after boot
+may fail. TXLink-Lite is an alternative [R6]; neither is proven here.
+
+Do not short flash pins or force rails.
 
 ## Tools
 
@@ -63,9 +74,11 @@ is proven here. Do not short flash pins or force rails.
 A working debugger enables CPU ID, memory reads and RAM tests without a
 clip. Flash support still needs verification.
 
+[R2]: references.md#r2
 [R4]: references.md#r4
 [R6]: references.md#r6
 [R7]: references.md#r7
 [R8]: references.md#r8
 [R9]: references.md#r9
 [R14]: references.md#r14
+[R17]: references.md#r17

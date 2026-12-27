@@ -7,7 +7,9 @@ and [R16] (2026-12-27). None are measured on BL-903-16B silicon yet.
 ## Core overview
 
 Treat this chip like a **Cortex-M3 / M4 without FPU**. It runs a 3-stage
-in-order scalar pipeline up to 240 MHz ([R4], [R16]; real clock unknown).
+in-order scalar pipeline up to 240 MHz ([R4], [R16]).
+Stock apps [request that speed](startup.md).
+
 See [R15] for the C-SKY V2 ISA and ABI v2 manuals.
 
 **Table 1.** TXW818 CK803S microarchitecture ([R2] `5c069552`, [R4], [R10], [R13] `05bd1742`, [R15] `9f7121f7`, [R16] 2026-12-27)

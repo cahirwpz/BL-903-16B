@@ -49,13 +49,13 @@ The stock runtime reads a 1024-byte `APFD` block at SRAM `0x20043800`
 | `+0x0` | Magic `'APFD'` (`0x44465041`) | Observed in `.dfxz` + [R2] |
 | `+0x4` | 16-bit board ID (`get_board_id`) | Observed (~40 IDs); unit ID unknown |
 | `+0x7` | Next app path (`1:/YogaGameData/...`) | Observed in `.dfxz` + [R2] |
-| `+0x156` | Audio mute flag | Observed in `.dfxz` + [R2] |
+| `+0x156` | `PA12` use: `0` = [UART log](startup.md#uart-log-gate), else speaker mute | Observed in `.dfxz` + [R2] |
 | `+0x169` | Storage: `0` = NOR (`1:/`), `1` = SD (`0:/`) | Observed in `.dfxz`; Q47 uses `1` |
+| `+0x17c` / `+0x180` | Speaker mute pin and active level | Observed in one app |
 | `+0x3ff` | Zero-sum checksum over 1024 bytes | Observed in `.dfxz` + [R2] |
 
-Board-specific button, LCD and mute pins dispatch on `*(uint16_t
-*)0x20043804`. Reading that ID live on hardware will identify this unit's
-exact pin map.
+Button, LCD and mute pins depend on the ID at `0x20043804`. See
+[boards](boards.md) for the known paths.
 
 ## Toolchain workflow
 
