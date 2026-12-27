@@ -2,23 +2,17 @@
 
 import contextlib
 import io
-import lzma
 import struct
 import tempfile
 import unittest
 from pathlib import Path
 
+import dfxz
 import flash
 
 
 def make_crc_xz(payload: bytes) -> bytes:
-    xz = lzma.compress(
-        payload,
-        format=lzma.FORMAT_XZ,
-        check=lzma.CHECK_CRC64,
-        filters=[{"id": lzma.FILTER_LZMA2, "dict_size": 32768}],
-    )
-    return struct.pack("<H", flash.crc16_kermit(payload)) + xz
+    return dfxz.wrap_crc_xz(payload)
 
 
 def make_synthetic_xmp() -> bytes:

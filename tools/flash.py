@@ -4,12 +4,13 @@
 import argparse
 import collections
 import contextlib
-import lzma
 import os
 import shutil
 import struct
 import sys
 from pathlib import Path
+
+from dfxz import crc16_kermit, unwrap_crc_xz
 
 FLASH_SIZE = 0x2000000
 FAT_OFFSET = 0x0065000
@@ -34,25 +35,6 @@ def u16(data, offset):
 
 def u32(data, offset):
     return struct.unpack_from("<I", data, offset)[0]
-
-
-def _make_crc_table():
-    table = []
-    for value in range(256):
-        for _ in range(8):
-            value = (value >> 1) ^ (0x8408 if value & 1 else 0)
-        table.append(value)
-    return table
-
-
-CRC_TABLE = _make_crc_table()
-
-
-def crc16_kermit(data):
-    crc = 0
-    for byte in data:
-        crc = (crc >> 8) ^ CRC_TABLE[(crc ^ byte) & 255]
-    return crc
 
 
 class Fat16:
@@ -191,15 +173,10 @@ class Fat16:
 
 def decode_crc_xz(content):
     """Decompress a CRC-16/KERMIT + XZ container, or return None if invalid."""
-    if len(content) < 8 or content[2:8] != b"\xfd7zXZ\x00":
-        return None
     try:
-        raw = lzma.decompress(content[2:], format=lzma.FORMAT_XZ, memlimit=64 << 20)
-    except lzma.LZMAError:
+        return unwrap_crc_xz(content)
+    except ValueError:
         return None
-    if crc16_kermit(raw) != u16(content, 0):
-        return None
-    return raw
 
 
 def is_valid_xmp(content):
