@@ -41,6 +41,20 @@ reads `0x64BF0..0x64BFF` as [flash](flash.md) bounds (`0x01FF4000`,
 
 Function block 4 is not in [R22]. It repeats the SDK version and revision.
 
+## SD card boot
+
+The loader mounts 4-bit `SDHOST` as `0:/` (observed, decoded loader,
+2026-12-27; untested). Pins: `PA5` (`CLK`), `PA4` (`CMD`), `PA6`/`PA7`/`PA2`/`PA3`
+(`DAT0..3`).
+
+- **Cold boot:** Prefers NOR (`1:/`) while its menu file exists
+  (`0x2000097a = 3`). If absent on NOR, it boots
+  `0:/YogaGameData/gamecode/code_mainmenu_gamedata.bin` (or `.dfxz`).
+- **Warm reboot:** Loads any `0:/` path in `APFD+0x07` (raw `.bin` or
+  `.dfxz`) to `0x38000000`.
+- **Flash lock:** The NOR UUID check still runs before jumping. Keep the
+  original NOR chip installed.
+
 ## Checks and limits
 
 The loader scrambler is fully decoded; see [boot encoding](boot-encoding.md)

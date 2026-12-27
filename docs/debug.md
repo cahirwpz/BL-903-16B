@@ -35,12 +35,11 @@ them. Never attach probes to unverified power pads.
 
 ## UART log
 
-[R17] reports stock logs on `PA12` (UART0 TX) at 921600 baud, 8N1. [R2] also
-finds UART0 TX there, shared with speaker mute. The decoded loader sets
-`APFD+0x156 = 1`, keeping [the log off](startup.md#uart-log-gate) by default.
+`UART0` opens TX-only on `PA12` at 921600 8N1 (`RX` unmapped; `UART1` unused)
+[R2], [R17]. The loader sets `APFD+0x156 = 1`, keeping
+[the log off](startup.md#uart-log-gate) except on crashes/asserts.
 
-Check for 3.3 V levels, then connect only GND and the console's TX. We have
-not tested this.
+Check for 3.3 V levels, then connect only GND and TX. Untested.
 
 ## Bring-up checklist
 
