@@ -43,6 +43,7 @@ synthetic fixtures only. Never make automated tests depend on a local
 ## Environment and checks
 
 - Run `source ./activate` from the repository root in every new shell.
+- Store binary assets listed in `.gitattributes` with Git LFS.
 - Keep setup self-contained in `.venv`. `setup/check-packages.sh` checks host
   tools only and never installs system packages with `sudo`.
 - Pin every external URL (commit or SHA-256) and Python requirement (`==`);

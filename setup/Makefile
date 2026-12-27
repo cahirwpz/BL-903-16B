@@ -39,6 +39,8 @@ all: hooks
 hooks: | .venv/.installed setup/build/packages.ok
 	@[ -e "$$(git rev-parse --git-path hooks/pre-commit)" ] || \
 	$(BIN)/pre-commit install
+	@[ -e "$$(git rev-parse --git-path hooks/pre-push)" ] || \
+	git lfs install --local
 endif
 
 # Checked once per check-packages.sh change; CI caches the mark.
