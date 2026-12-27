@@ -13,6 +13,7 @@ containers. Each tool's docstring states its contract and library quirks. Run
 | [ram-run.gdb](ram-run.gdb) | GDB steps for `upload.py` |
 | [png2c.py](png2c.py) | converts `src/apps/*/assets/*.png` into C headers at build time |
 | [flash.py](flash.py) | inspects, lists, unpacks and packs 32 MiB SPI NOR images |
+| [boot.py](boot.py) | inspects, decodes and encodes TXW818 [boot loader](../docs/boot-encoding.md) code |
 | [dfxz.py](dfxz.py) | verifies, unwraps and wraps CRC-16/KERMIT + XZ files |
 
 Shared CRC-16 and XZ helpers live in [dfxz.py](dfxz.py); avoid copying them.
