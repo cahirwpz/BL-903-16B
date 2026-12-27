@@ -1,13 +1,14 @@
 # Debug and programming
 
-Debug interfaces, candidate pads and bring-up plan for U1.
+Debug interfaces, board-agnostic probing steps and bring-up plan for the
+main SoC.
 
 ## Documented interfaces
 
 TXW81x uses C-SKY two-wire JTAG2/CKHAD, not ARM SWD. Taixin documents
 CK-Link / TX-CLINK for debug and TXLink-Lite for production [R6], [R7].
 
-**Table 1.** Documented TXW81x debug and programming pins
+**Table 1.** Documented TXW81x debug and programming pins ([R4], [R6], [R14])
 
 | Interface | Signal | TXW81x GPIO | TXW818 pin |
 | --- | --- | --- | ---: |
@@ -16,47 +17,39 @@ CK-Link / TX-CLINK for debug and TXLink-Lite for production [R6], [R7].
 | TXLink-Lite | HDA | PA8 | 49 |
 | TXLink-Lite | HCK | PA9 | 48 |
 | Both | GND | Ground | Board GND |
-| Both | VREF | I/O reference | Board I/O rail |
+| Both | VREF | I/O reference | `VCC` (3.3 V) |
 
-Table 1 follows Taixin's FAQ [R6]. A TXW817 report [R8] swaps PA9/PA10
-clock/data, so verify direction first. These interfaces are not
-interchangeable, and pin numbers assume TXW818 QFN68.
+Table 1 follows Taixin's FAQ [R6] and schematic guide [R14]. A TXW817 report
+[R8] swaps PA9/PA10 clock/data, so verify direction first. Pin numbers
+assume a TXW818 QFN68 package [R4].
 
-## Candidate contact points
+## Probing your unit
 
-From PCB photos only, with CN1 on the right:
+This repo keeps no retail PCB pad or trace maps. With batteries removed,
+locate pin 1 on your SoC. Check continuity from datasheet pins 47–49 to
+accessible pads.
 
-- Resistors R25, R23, R26 and R28 sit below U1's left side. Visually, pin 48
-  may reach R25 (U1 side) and pin 49 may reach R23.
-- Pin 47 runs left/down into a track group; its endpoint is unknown.
-- Round pads near Z6/R25 and C44 are candidates. Far-side pads of empty
-  resistors may not reach U1.
-- HOME, START, A and B pads have unknown U1 pins. Shared PA9/PA10 switches
-  work when open, unless firmware remaps the pins.
-- Square pad pairs near SW1 and FB8 sit near power nets; do not attach probes
-  blindly.
-- Staggered pads by CN1 appear tied to the LCD, not debug.
-
-No JTAG2 pad is proven yet. No debugger has been attached or used for flash
-writes.
+Check whether `PA9` or `PA10` share buttons or power nets before connecting
+a probe. Shared switches still work when open, unless firmware remaps the
+pins. Never attach probes to unverified power pads.
 
 ## Bring-up checklist
 
-1. Confirm pin-1 orientation, pin count, package and Y1/DAC continuity.
-2. Unpowered (no batteries or probe), trace U1 pins 47/48/49 to pads and
-   measure resistance. Map HOME/START pins and check for rail or peripheral
-   sharing.
+1. Confirm SoC package, pin-1 corner and datasheet rails (`VCC`, `VCC18`,
+   `VDD`) on your unit [R14].
+2. Unpowered, beep SoC pins 47–49 to accessible pads and measure resistance
+   to GND and `VCC`.
 3. Under normal power, measure the SoC I/O rail (not battery voltage).
-   Restore isolated U7 VCC, share ground and avoid dual power sources.
+   Restore isolated NOR VCC, share GND and avoid dual power sources.
 4. Attach CK-Link Lite V2 and T-Head Debug Server at 120 kHz [R7]. Select
    C-SKY JTAG2 and detect only—no erase, flash or load.
-5. Record CPU type, debug ID, breakpoints and memory map. If read-only attach
-   works, inspect SRAM/PSRAM against reference data.
-6. Only with a tested recovery path, evaluate a 32 MiB NOR flash algorithm.
-   Test sector writes on a spare chip; skip chip erase.
+5. Record CPU type, debug ID, breakpoints and memory map. Inspect SRAM and
+   PSRAM against [runtime notes](runtime.md).
+6. With a tested recovery path, test a 32 MiB NOR algorithm on a spare
+   chip. Skip chip erase.
 
-Firmware may remap PA9/PA10; TXLink-Lite is an alternative [R6]. Neither is
-proven here. Do not short flash pins or force rails.
+Firmware may remap `PA9`/`PA10`; TXLink-Lite is an alternative [R6]. Neither
+is proven here. Do not short flash pins or force rails.
 
 ## Tools
 
@@ -67,10 +60,12 @@ proven here. Do not short flash pins or force rails.
 - TL866II+ remains the proven read and recovery tool.
 - AVR ISP and ARM SWD probes are not substitutes.
 
-A working debugger enables CPU ID, memory reads and RAM tests without a clip.
-Flash support still needs verification.
+A working debugger enables CPU ID, memory reads and RAM tests without a
+clip. Flash support still needs verification.
 
+[R4]: references.md#r4
 [R6]: references.md#r6
 [R7]: references.md#r7
 [R8]: references.md#r8
 [R9]: references.md#r9
+[R14]: references.md#r14

@@ -32,8 +32,8 @@ raw BIN rules and return-to-menu behaviour may differ.
 
 ### Hardware bring-up
 
-- [ ] Verify U1 pinout and exact silicon/core variant.
-- [ ] Map debug pads, buttons, oscillator, audio path and power rails.
+- [ ] Verify SoC package, TXW818 rails and exact silicon/core variant.
+- [ ] Map debug, button, audio and LCD signals privately on your test unit.
 - [ ] Establish repeatable, read-only debugger attach.
 - [ ] Save two matching full flash backups offline, outside Git.
 
@@ -57,9 +57,9 @@ freeing space in a private image; keep stock apps outside Git.
 
 ### Hardware
 
-- Is U1 a TXW818-C04L, C08L or another variant?
-- Are debug pins enabled, and do buttons share them?
-- Which 256 Mbit Macronix SKU is U7, and does it support SFDP?
+- Is the main SoC a TXW818-C04L, C08L or another variant?
+- Are JTAG2 pins (`PA9`/`PA10`) enabled, and do buttons share them?
+- Which 256 Mbit Macronix SKU is the SPI NOR, and does it support SFDP?
 - What are the oscillator, core clock, I/O rail and PSRAM size?
 - Which bus and controller drive the LCD?
 

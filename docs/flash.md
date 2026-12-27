@@ -1,11 +1,11 @@
 # SPI NOR and flash layout
 
-U7 identification, read procedure, raw flash map and FAT16 volume layout.
+SPI NOR identification, read procedure, raw flash map and FAT16 layout.
 See [application format](format.md) for directories, DFXZ and CPU memory.
 
-## U7 identification and read procedure
+## SPI NOR identification and read procedure
 
-**Table 1.** Observed U7 SPI NOR parameters on the specimen
+**Table 1.** Observed SPI NOR parameters on the specimen
 
 | Parameter | Observation |
 | --- | --- |
@@ -23,9 +23,9 @@ MX25L25635F [R5] is a candidate pinout: `2=VCC, 7=CS#, 8=SO/IO1, 9=WP#/IO2,
 SKU. Confirm pinout, status registers, erase size and addressing before
 writing.
 
-U7 was read with a TL866II+, SOIC16 clip and `minipro` 0.7.4. First reads
-gave all ones and overcurrent with batteries out and SW1 OFF. Cutting U7's VCC
-trace gave the JEDEC ID and a 32 MiB dump.
+The flash was read with a TL866II+, SOIC16 clip and `minipro` 0.7.4. First
+reads gave all ones and overcurrent with batteries out and power OFF.
+Isolating the flash VCC pin gave the JEDEC ID and a 32 MiB dump.
 
 Bridge the cut with a removable jumper. Never isolate GND alone, remove
 batteries first and avoid dual supplies. Check for backfeeding before normal

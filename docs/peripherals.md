@@ -52,7 +52,7 @@ Mix voices in software into the mono s16 PCM ring. [R13] lists 8, 11.025,
 12, 16, 22.05, 24, 32, 44.1 and 48 kHz. Q47 verifies 8 and 16 kHz with
 ~150 ms startup [R2].
 
-Output drives the mono speaker via `U4` (`8002D`) and wheel `RV`; see
+Output drives the mono speaker via the `8002D` amp and volume wheel; see
 [board](board.md). Mute GPIO dispatches on `APFD+0x4` and checks `APFD+0x156`
 ([runtime](runtime.md)); the pin is unknown.
 

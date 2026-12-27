@@ -30,8 +30,8 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 
 ## Jump in
 
-- **Hardware hackers:** Confirm U1's QFN68 pinout and trace JTAG2, buttons,
-  LCD and amp nets. Attach CK-Link read-only and read the board ID at
+- **Hardware hackers:** Verify TXW818 rails and trace JTAG2 (`PA9`/`PA10`)
+  on your board. Attach CK-Link read-only and read the board ID at
   `0x20043804`.
 - **Game porters:** Wire up startup, framebuffer and mono PCM DMA once pins
   are mapped. HOCO Q47 is a close cousin.
@@ -55,7 +55,7 @@ python3 tools/dfxz.py verify extracted/fs/YogaGameData/GAMECODE/app.dfxz
 
 | Document | Covers |
 | --- | --- |
-| [board.md](docs/board.md) | PCB parts, candidate SoC specs and QFN68 pinout |
+| [board.md](docs/board.md) | SoC specs, reference-design delta and feature mods |
 | [peripherals.md](docs/peripherals.md) | Display, 2D, DMA and audio capabilities for apps |
 | [flash.md](docs/flash.md) | SPI NOR chip, read procedure, flash map and FAT16 |
 | [format.md](docs/format.md) | Directory layout, DFXZ/XMP formats and memory map |
@@ -67,6 +67,7 @@ python3 tools/dfxz.py verify extracted/fs/YogaGameData/GAMECODE/app.dfxz
 ## Scope
 
 Docs and original tools only; see [working rules](AGENTS.md). Never commit
-retail firmware, dumps, ROMs, artwork, audio, vendor SDKs, serials or
-photos. No affiliation with or endorsement by any retailer or chip vendor is
-implied.
+firmware, dumps, ROMs, media, vendor SDKs or serials. Keep photos, PCB
+layouts, schematics and trace maps out of Git too.
+
+No affiliation with or endorsement by any retailer or chip vendor is implied.
