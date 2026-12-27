@@ -272,6 +272,53 @@ static void test_fill_point_and_viewport(void) {
     SDL_Quit();
 }
 
+/* Drawing must not spill into the borders around the logical area. */
+static void test_borders_stay_clear(void) {
+    static const struct { int w, h; SDL_Rect inside; } cases[] = {
+        { 320, 200, { 0, 20, 320, 200 } },  /* borders above and below */
+        { 100, 120, { 60, 0, 200, 240 } },  /* borders left and right */
+    };
+    mock_reset();
+    assert(SDL_Init(SDL_INIT_VIDEO) == 0);
+    SDL_Renderer *ren = SDL_CreateRenderer(SDL_CreateWindow("", 0, 0, 320, 240, 0), -1, 0);
+    SDL_Texture *t = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STATIC, 2, 2);
+    uint16_t px[4] = { 0xffffu, 0xffffu, 0xffffu, 0xffffu };
+    assert(SDL_UpdateTexture(t, NULL, px, 4) == 0);
+
+    for (unsigned c = 0; c < 2; ++c) {
+        int w = cases[c].w, h = cases[c].h;
+        SDL_Rect big = { -10, -10, w + 20, h + 20 };
+        SDL_Rect in = cases[c].inside;
+        assert(SDL_RenderSetLogicalSize(ren, w, h) == 0);
+        for (int op = 0; op < 5; ++op) {
+            assert(SDL_SetRenderDrawColor(ren, 0, 0, 0, 255) == 0 && SDL_RenderClear(ren) == 0);
+            assert(SDL_SetRenderDrawColor(ren, 255, 255, 255, 255) == 0);
+            switch (op) {
+            case 0: assert(SDL_RenderFillRect(ren, &big) == 0); break;
+            case 1: assert(SDL_RenderCopy(ren, t, NULL, &big) == 0); break;
+            case 2: assert(SDL_RenderDrawLine(ren, -10, -10, w + 10, h + 10) == 0); break;
+            case 3: assert(SDL_RenderDrawRect(ren, &big) == 0); break;
+            default:
+                assert(SDL_RenderDrawPoint(ren, -1, -1) == 0);
+                assert(SDL_RenderDrawPoint(ren, w, h) == 0);
+            }
+            unsigned drawn = 0;
+            for (int y = in.y; y < in.y + in.h; ++y) {
+                for (int x = in.x; x < in.x + in.w; ++x) drawn += pixel(x, y) != 0;
+            }
+            assert(count_pixels(0) == 320 * 240 - drawn); /* none outside */
+            if (op < 2) assert(drawn == (unsigned)(in.w * in.h));
+            if (op == 2) assert(drawn > 0);
+            if (op > 2) assert(drawn == 0);
+        }
+    }
+
+    /* Clearing covers the borders too, as on the desktop. */
+    assert(SDL_RenderClear(ren) == 0);
+    assert(count_pixels(0xffffu) == 320 * 240);
+    SDL_Quit();
+}
+
 static void test_texture_limits(void) {
     mock_reset();
     assert(SDL_Init(SDL_INIT_VIDEO) == 0);
@@ -490,6 +537,7 @@ int main(void) {
     test_lifecycle_and_surface();
     test_renderer_textures_and_scaling();
     test_fill_point_and_viewport();
+    test_borders_stay_clear();
     test_texture_limits();
     test_invalid_use();
     test_events_keymap_and_time();

@@ -199,12 +199,6 @@ static SDL_Rect map_rect_to_screen(const SDL_Renderer *r, const SDL_Rect *in) {
     return out;
 }
 
-static void put_pixel_raw(uint16_t *fb, int x, int y, Uint16 color) {
-    if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) {
-        fb[y * SCREEN_W + x] = color;
-    }
-}
-
 static void fill_rect_raw(uint16_t *fb, int pitch_pixels, int surf_w, int surf_h,
                           int x, int y, int w, int h, Uint16 color) {
     if (w <= 0 || h <= 0) return;
@@ -220,6 +214,32 @@ static void fill_rect_raw(uint16_t *fb, int pitch_pixels, int surf_w, int surf_h
         for (int col = x0; col < x1; ++col) {
             *dst++ = color;
         }
+    }
+}
+
+/* The renderer draws only inside its viewport, so that nothing spills into the
+ * borders around a logical size. SDL_RenderClear() alone covers the screen. */
+static SDL_Rect clip_to_viewport(const SDL_Renderer *r, const SDL_Rect *in) {
+    const SDL_Rect *v = &r->viewport;
+    int x0 = in->x > v->x ? in->x : v->x;
+    int y0 = in->y > v->y ? in->y : v->y;
+    int x1 = in->x + in->w < v->x + v->w ? in->x + in->w : v->x + v->w;
+    int y1 = in->y + in->h < v->y + v->h ? in->y + in->h : v->y + v->h;
+    SDL_Rect out = { x0, y0, x1 - x0, y1 - y0 }; /* empty if w or h <= 0 */
+    return out;
+}
+
+static void draw_rect(const SDL_Renderer *r, int x, int y, int w, int h) {
+    SDL_Rect rect = { x, y, w, h };
+    SDL_Rect c = clip_to_viewport(r, &rect);
+    fill_rect_raw(hoco_framebuffer(), SCREEN_W, SCREEN_W, SCREEN_H,
+                  c.x, c.y, c.w, c.h, r->draw_color);
+}
+
+static void draw_pixel(const SDL_Renderer *r, uint16_t *fb, int x, int y) {
+    const SDL_Rect *v = &r->viewport;
+    if (x >= v->x && x < v->x + v->w && y >= v->y && y < v->y + v->h) {
+        fb[y * SCREEN_W + x] = r->draw_color;
     }
 }
 
@@ -420,10 +440,9 @@ int SDL_RenderDrawPoint(SDL_Renderer *renderer, int x, int y) {
         SDL_Rect d = map_rect_to_screen(renderer, &r);
         if (d.w < 1) d.w = 1;
         if (d.h < 1) d.h = 1;
-        fill_rect_raw(hoco_framebuffer(), SCREEN_W, SCREEN_W, SCREEN_H,
-                      d.x, d.y, d.w, d.h, renderer->draw_color);
+        draw_rect(renderer, d.x, d.y, d.w, d.h);
     } else {
-        put_pixel_raw(hoco_framebuffer(), x, y, renderer->draw_color);
+        draw_pixel(renderer, hoco_framebuffer(), x, y);
     }
     return 0;
 }
@@ -443,7 +462,7 @@ int SDL_RenderDrawLine(SDL_Renderer *renderer, int x1, int y1, int x2, int y2) {
     uint16_t *fb = hoco_framebuffer();
 
     for (;;) {
-        put_pixel_raw(fb, px1, py1, renderer->draw_color);
+        draw_pixel(renderer, fb, px1, py1);
         if (px1 == px2 && py1 == py2) break;
         int e2 = err * 2;
         if (e2 > -dy) { err -= dy; px1 += sx; }
@@ -461,19 +480,17 @@ int SDL_RenderDrawRect(SDL_Renderer *renderer, const SDL_Rect *rect) {
         r = renderer->viewport;
     }
     if (r.w <= 0 || r.h <= 0) return 0;
-    uint16_t *fb = hoco_framebuffer();
-    fill_rect_raw(fb, SCREEN_W, SCREEN_W, SCREEN_H, r.x, r.y, r.w, 1, renderer->draw_color);
-    fill_rect_raw(fb, SCREEN_W, SCREEN_W, SCREEN_H, r.x, r.y + r.h - 1, r.w, 1, renderer->draw_color);
-    fill_rect_raw(fb, SCREEN_W, SCREEN_W, SCREEN_H, r.x, r.y, 1, r.h, renderer->draw_color);
-    fill_rect_raw(fb, SCREEN_W, SCREEN_W, SCREEN_H, r.x + r.w - 1, r.y, 1, r.h, renderer->draw_color);
+    draw_rect(renderer, r.x, r.y, r.w, 1);
+    draw_rect(renderer, r.x, r.y + r.h - 1, r.w, 1);
+    draw_rect(renderer, r.x, r.y, 1, r.h);
+    draw_rect(renderer, r.x + r.w - 1, r.y, 1, r.h);
     return 0;
 }
 
 int SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_Rect *rect) {
     if (!check_renderer(renderer)) return -1;
     SDL_Rect r = rect ? map_rect_to_screen(renderer, rect) : renderer->viewport;
-    fill_rect_raw(hoco_framebuffer(), SCREEN_W, SCREEN_W, SCREEN_H,
-                  r.x, r.y, r.w, r.h, renderer->draw_color);
+    draw_rect(renderer, r.x, r.y, r.w, r.h);
     return 0;
 }
 
@@ -625,12 +642,9 @@ int SDL_RenderCopy(SDL_Renderer *renderer, SDL_Texture *texture,
     SDL_Rect dst = dstrect ? map_rect_to_screen(renderer, dstrect) : renderer->viewport;
     if (dst.w <= 0 || dst.h <= 0) return 0;
 
-    int x0 = dst.x < 0 ? 0 : dst.x;
-    int y0 = dst.y < 0 ? 0 : dst.y;
-    int x1 = dst.x + dst.w;
-    int y1 = dst.y + dst.h;
-    if (x1 > SCREEN_W) x1 = SCREEN_W;
-    if (y1 > SCREEN_H) y1 = SCREEN_H;
+    SDL_Rect visible = clip_to_viewport(renderer, &dst);
+    int x0 = visible.x, y0 = visible.y;
+    int x1 = x0 + visible.w, y1 = y0 + visible.h;
     if (x0 >= x1 || y0 >= y1) return 0;
 
     uint16_t *fb = hoco_framebuffer();
