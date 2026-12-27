@@ -55,22 +55,8 @@ python3 tools/flash.py inspect /path/to/backup.bin
 
 ## Documentation
 
-**Table 2.** Repository documentation index
-
-| Document | Covers |
-| --- | --- |
-| [hardware.md](docs/hardware.md) | SoC specs, reference-design delta and feature mods |
-| [cpu.md](docs/cpu.md) | CK803S pipeline, registers, cache and no-float rule |
-| [peripherals.md](docs/peripherals.md) | Display, 2D, DMA and audio capabilities for apps |
-| [flash.md](docs/flash.md) | SPI NOR chip, read procedure, flash map and FAT16 |
-| [format.md](docs/format.md) | Directory layout, DFXZ/XMP formats and memory map |
-| [board-id.md](docs/board-id.md) | Board IDs, hardware selection and our board layer |
-| [panel.md](docs/panel.md) | LCD panel match, likely controller and board ID hints |
-| [startup.md](docs/startup.md) | Stock startup: clock, watchdog, log, panel, menu return |
-| [runtime.md](docs/runtime.md) | Executable startup, MMIO bases and APFD handoff |
-| [debug.md](docs/debug.md) | Debug and programming interfaces |
-| [development.md](docs/development.md) | Bring-up plan, Q47 comparison and open questions |
-| [references.md](docs/references.md) | Evidence labels and external references |
+Start with the [documentation guide](docs/README.md). It says why to read each
+document and where to begin.
 
 ## Scope
 

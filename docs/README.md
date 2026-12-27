@@ -1,0 +1,36 @@
+# Documentation guide
+
+Notes on the BL-903-16B hardware, its stock software and how to write apps
+for it. Much of this is not yet tested on a live console, so check the
+[evidence labels](references.md).
+
+## Start here
+
+Pick the path that matches what you want to do:
+
+- **New here:** [hardware](hardware.md), then [development](development.md)
+  for what is still open.
+- **Probing the console:** [debug](debug.md), [board-id](board-id.md), then
+  [panel](panel.md).
+- **Writing or porting an app:** [peripherals](peripherals.md),
+  [cpu](cpu.md), then [runtime](runtime.md).
+- **Working with a flash dump:** [flash](flash.md), then [format](format.md).
+
+## All documents
+
+**Table 1.** What each document is for
+
+| Document | Why should I read this? |
+| --- | --- |
+| [hardware.md](hardware.md) | Learn which chip this likely is, what the console omits and what you could add |
+| [board-id.md](board-id.md) | Learn why an app may show a black screen or misread buttons |
+| [panel.md](panel.md) | Identify the LCD and confirm its controller |
+| [debug.md](debug.md) | Connect UART or JTAG2 and probe safely |
+| [flash.md](flash.md) | Back up the flash chip and find data in the dump |
+| [format.md](format.md) | Unpack or build a `.dfxz` app |
+| [startup.md](startup.md) | See what stock apps do before their first frame |
+| [runtime.md](runtime.md) | Get your own binary loaded and look up register addresses |
+| [cpu.md](cpu.md) | Write fast code without an FPU and handle the cache |
+| [peripherals.md](peripherals.md) | See what graphics and audio hardware can do for a game |
+| [development.md](development.md) | Find the next open task or question |
+| [references.md](references.md) | Check where a claim comes from and how sure we are |
