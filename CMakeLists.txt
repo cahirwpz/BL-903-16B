@@ -24,53 +24,10 @@ if(BL903_MODE STREQUAL "txw818")
   if(NOT EXISTS "${HOCO_SDK_DIR}/include/hoco.h")
     message(FATAL_ERROR "Missing third_party/hoco-public. Run `source ./activate` or `git submodule update --init`.")
   endif()
-
-  # Reuse third_party/hoco-public/sdk/ unmodified.
-  add_library(hoco_sdk OBJECT
-    "${HOCO_SDK_DIR}/startup.S"
-    "${HOCO_SDK_DIR}/sdk.c"
-    "${HOCO_SDK_DIR}/sdk_files.c"
-    "${HOCO_SDK_DIR}/sdk_format.c"
-    "${HOCO_SDK_DIR}/sdk_audio.c"
-    "${HOCO_SDK_DIR}/sdk_audio_q47.c"
-    "${HOCO_SDK_DIR}/q47_audio.c"
-    "${HOCO_SDK_DIR}/q47_lcd.c"
-    "${HOCO_SDK_DIR}/q47_buttons.c"
-    "${HOCO_SDK_DIR}/q47_time.c"
-    "${HOCO_SDK_DIR}/q47_sd.c"
-    "${HOCO_SDK_DIR}/q47_disk.c"
-    "${HOCO_SDK_DIR}/fatfs/ff.c"
-    "${HOCO_SDK_DIR}/gfx.c"
-  )
-  target_include_directories(hoco_sdk PUBLIC "${HOCO_SDK_DIR}/include")
-  target_compile_definitions(hoco_sdk PUBLIC HOCO_STANDALONE HOCO_FAST_GFX)
-
-  add_library(sdl2_hoco STATIC src/sdl2/sdl2_hoco.c)
-  add_library(SDL2::SDL2 ALIAS sdl2_hoco)
-  target_include_directories(sdl2_hoco PUBLIC
-    "${CMAKE_SOURCE_DIR}/src/sdl2/include"
-    "${CMAKE_SOURCE_DIR}/src/sdl2/include/SDL2"
-  )
-  target_link_libraries(sdl2_hoco PUBLIC hoco_sdk)
-  target_compile_options(sdl2_hoco PRIVATE ${STRICT_C_FLAGS})
-
 elseif(BL903_MODE STREQUAL "test")
   enable_testing()
-  add_executable(sdl2_tests
-    src/sdl2/sdl2_hoco.c
-    src/sdl2/sdl2_tests.c
-  )
-  target_include_directories(sdl2_tests PRIVATE
-    "${HOCO_SDK_DIR}/include"
-    "${CMAKE_SOURCE_DIR}/src/sdl2/include"
-    "${CMAKE_SOURCE_DIR}/src/sdl2/include/SDL2"
-  )
-  target_compile_options(sdl2_tests PRIVATE ${STRICT_C_FLAGS})
-  add_test(NAME sdl2_tests COMMAND sdl2_tests)
-
 elseif(BL903_MODE STREQUAL "host-sdl2")
   find_package(SDL2 REQUIRED)
-
 else()
   message(FATAL_ERROR "Unsupported BL903_MODE='${BL903_MODE}' (use txw818, test, or host-sdl2)")
 endif()
@@ -158,6 +115,11 @@ function(bl903_add_app name)
     endif()
   endif()
 endfunction()
+
+# Desktop builds use the system SDL2 instead of our shim.
+if(NOT BL903_MODE STREQUAL "host-sdl2")
+  add_subdirectory(src/sdl2)
+endif()
 
 if(BL903_MODE STREQUAL "txw818" OR BL903_MODE STREQUAL "host-sdl2")
   add_subdirectory(src/apps/hello)
