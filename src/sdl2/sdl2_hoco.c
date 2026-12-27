@@ -16,7 +16,7 @@
 #define TEX_POOL_BYTES (512u * 1024u)
 #define EVENT_QUEUE_CAP 32u
 #define HOCO_BUTTON_COUNT 11u
-#define HOCO_AUDIO_QUEUE_CAP 2048u
+#define AUDIO_QUEUE_CAP 2048u /* samples; a power of two */
 
 struct SDL_Window {
     int active;
@@ -83,6 +83,9 @@ static int g_audio_open;
 static int g_audio_paused;
 static SDL_AudioCallback g_audio_cb;
 static void *g_audio_userdata;
+static int16_t g_audio_queue[AUDIO_QUEUE_CAP];
+static uint32_t g_audio_queue_in; /* free-running counters */
+static uint32_t g_audio_queue_out;
 
 static void set_error(const char *msg) {
     g_error = msg ? msg : "";
@@ -695,17 +698,20 @@ SDL_Texture *SDL_CreateTexture(SDL_Renderer *renderer, Uint32 format, int access
         set_error("unsupported texture format or size");
         return NULL;
     }
+    /* TARGET works as STATIC: ports such as doomgeneric ask for it but never
+     * render to the texture. */
     if (access != SDL_TEXTUREACCESS_STATIC &&
         access != SDL_TEXTUREACCESS_STREAMING &&
         access != SDL_TEXTUREACCESS_TARGET) {
         set_error("invalid texture access");
         return NULL;
     }
-    uint32_t pixels = (uint32_t)w * (uint32_t)h;
-    if (pixels > TEX_POOL_BYTES / 2u) {
+    /* Divide, because w * h may overflow. */
+    if ((uint32_t)h > TEX_POOL_BYTES / 2u / (uint32_t)w) {
         set_error("texture exceeds pool size");
         return NULL;
     }
+    uint32_t pixels = (uint32_t)w * (uint32_t)h;
     SDL_Texture *slot = NULL;
     for (uint32_t i = 0; i < MAX_TEXTURES; ++i) {
         if (!g_textures[i].active) {
@@ -900,13 +906,20 @@ void SDL_Delay(Uint32 ms) {
 
 /* --- Audio --- */
 
+/* Both the app's callback and the queue play through the SDK's pull stream.
+ * The SDK's own PCM queue can neither pause nor clear. The SDK calls this only
+ * from its poll points, so nothing here needs locking. */
 static void audio_stream_trampoline(int16_t *out, uint32_t count, void *user) {
     (void)user;
-    if (!g_audio_cb || g_audio_paused) {
-        for (uint32_t i = 0; i < count; ++i) out[i] = 0;
+    if (g_audio_cb) {
+        g_audio_cb(g_audio_userdata, (Uint8 *)out, (int)(count * 2u));
         return;
     }
-    g_audio_cb(g_audio_userdata, (Uint8 *)out, (int)(count * 2u));
+    for (uint32_t i = 0; i < count; ++i) {
+        out[i] = g_audio_queue_in == g_audio_queue_out
+                     ? 0
+                     : g_audio_queue[g_audio_queue_out++ % AUDIO_QUEUE_CAP];
+    }
 }
 
 SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int iscapture,
@@ -930,6 +943,7 @@ SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int iscapture,
     }
     g_audio_open = 1;
     g_audio_paused = 1;
+    SDL_ClearQueuedAudio(1);
     g_audio_cb = desired->callback;
     g_audio_userdata = desired->userdata;
     if (obtained) {
@@ -944,9 +958,7 @@ SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int iscapture,
 void SDL_PauseAudioDevice(SDL_AudioDeviceID dev, int pause_on) {
     if (dev != 1u || !g_audio_open) return;
     g_audio_paused = pause_on ? 1 : 0;
-    if (g_audio_cb) {
-        hoco_audio_stream(g_audio_paused ? NULL : audio_stream_trampoline, NULL);
-    }
+    hoco_audio_stream(g_audio_paused ? NULL : audio_stream_trampoline, NULL);
 }
 
 void SDL_LockAudioDevice(SDL_AudioDeviceID dev) {
@@ -962,20 +974,27 @@ int SDL_QueueAudio(SDL_AudioDeviceID dev, const void *data, Uint32 len) {
         set_error("invalid audio queue");
         return -1;
     }
-    uint32_t samples = len / 2u;
-    (void)hoco_audio_queue((const int16_t *)data, samples);
+    uint32_t count = len / 2u;
+    if (count > AUDIO_QUEUE_CAP - (g_audio_queue_in - g_audio_queue_out)) {
+        set_error("audio queue full"); /* all or nothing, never a partial write */
+        return -1;
+    }
+    const int16_t *samples = (const int16_t *)data;
+    for (uint32_t i = 0; i < count; ++i) {
+        g_audio_queue[g_audio_queue_in++ % AUDIO_QUEUE_CAP] = samples[i];
+    }
     return 0;
 }
 
 Uint32 SDL_GetQueuedAudioSize(SDL_AudioDeviceID dev) {
     if (dev != 1u || !g_audio_open || g_audio_cb) return 0;
-    uint32_t space = hoco_audio_queue_space();
-    uint32_t used = space < HOCO_AUDIO_QUEUE_CAP ? (HOCO_AUDIO_QUEUE_CAP - space) : 0u;
-    return used * 2u;
+    return (g_audio_queue_in - g_audio_queue_out) * 2u;
 }
 
 void SDL_ClearQueuedAudio(SDL_AudioDeviceID dev) {
-    (void)dev;
+    if (dev != 1u) return;
+    g_audio_queue_in = 0;
+    g_audio_queue_out = 0;
 }
 
 void SDL_CloseAudioDevice(SDL_AudioDeviceID dev) {

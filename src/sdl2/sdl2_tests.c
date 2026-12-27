@@ -22,8 +22,6 @@ static uint16_t mock_buttons;
 static int mock_audio_open_rate;
 static int mock_audio_open_rc;
 static int mock_audio_closed;
-static uint32_t mock_audio_queued;
-static int16_t mock_audio_samples[2048];
 static hoco_audio_fill mock_stream_cb;
 static void *mock_stream_user;
 
@@ -38,8 +36,6 @@ static void mock_reset(void) {
     mock_audio_open_rate = 0;
     mock_audio_open_rc = 0;
     mock_audio_closed = 0;
-    mock_audio_queued = 0;
-    memset(mock_audio_samples, 0, sizeof(mock_audio_samples));
     mock_stream_cb = NULL;
     mock_stream_user = NULL;
 }
@@ -73,7 +69,6 @@ uint16_t hoco_buttons(void) { return mock_buttons; }
 int hoco_audio_open(uint32_t sample_rate) {
     if (mock_audio_open_rc) return mock_audio_open_rc;
     mock_audio_open_rate = (int)sample_rate;
-    mock_audio_queued = 0;
     return 0;
 }
 
@@ -81,18 +76,6 @@ void hoco_audio_close(void) {
     ++mock_audio_closed;
     mock_audio_open_rate = 0;
 }
-
-uint32_t hoco_audio_queue(const int16_t *samples, uint32_t count) {
-    uint32_t space = 2048u - mock_audio_queued;
-    uint32_t take = count < space ? count : space;
-    for (uint32_t i = 0; i < take; ++i) {
-        mock_audio_samples[mock_audio_queued + i] = samples[i];
-    }
-    mock_audio_queued += take;
-    return take;
-}
-
-uint32_t hoco_audio_queue_space(void) { return 2048u - mock_audio_queued; }
 
 void hoco_audio_stream(hoco_audio_fill fill, void *user) {
     mock_stream_cb = fill;
@@ -221,6 +204,9 @@ static void test_renderer_textures_and_scaling(void) {
     SDL_RenderPresent(ren);
     assert(mock_present_calls == 1);
 
+    /* 65537 * 65536 wraps to a small number in 32 bits. */
+    assert(!SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STATIC, 65537, 65536));
+
     SDL_DestroyTexture(t555);
     SDL_DestroyTexture(t565);
     SDL_DestroyRenderer(ren);
@@ -292,7 +278,35 @@ static void test_audio(void) {
     int16_t pcm[4] = { 10, -20, 30, -40 };
     assert(SDL_QueueAudio(dev, pcm, sizeof(pcm)) == 0);
     assert(SDL_GetQueuedAudioSize(dev) == 8u);
-    assert(mock_audio_samples[2] == 30);
+
+    /* The device opens paused, and plays the queue in order, then silence. */
+    assert(mock_stream_cb == NULL);
+    SDL_PauseAudioDevice(dev, 0);
+    int16_t played[6] = { 1, 1, 1, 1, 1, 1 };
+    mock_stream_cb(played, 3, mock_stream_user);
+    assert(played[0] == 10 && played[1] == -20 && played[2] == 30);
+    assert(SDL_GetQueuedAudioSize(dev) == 2u);
+    mock_stream_cb(played, 6, mock_stream_user);
+    assert(played[0] == -40 && played[1] == 0 && played[5] == 0);
+    assert(SDL_GetQueuedAudioSize(dev) == 0u);
+
+    /* A write that does not fit fails whole. Fill across the wrap point. */
+    static int16_t block[2048];
+    for (int i = 0; i < 2048; ++i) block[i] = (int16_t)(i + 1);
+    assert(SDL_QueueAudio(dev, block, sizeof(block)) == 0);
+    assert(SDL_QueueAudio(dev, pcm, 2) == -1);
+    assert(strcmp(SDL_GetError(), "audio queue full") == 0);
+    assert(SDL_GetQueuedAudioSize(dev) == sizeof(block));
+    static int16_t wrapped[2048];
+    mock_stream_cb(wrapped, 2048, mock_stream_user);
+    assert(memcmp(wrapped, block, sizeof(block)) == 0);
+
+    /* Pausing keeps the queue; clearing empties it. */
+    assert(SDL_QueueAudio(dev, pcm, sizeof(pcm)) == 0);
+    SDL_PauseAudioDevice(dev, 1);
+    assert(mock_stream_cb == NULL && SDL_GetQueuedAudioSize(dev) == 8u);
+    SDL_ClearQueuedAudio(dev);
+    assert(SDL_GetQueuedAudioSize(dev) == 0u);
     SDL_LockAudioDevice(dev);
     SDL_UnlockAudioDevice(dev);
     SDL_CloseAudioDevice(dev);
