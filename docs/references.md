@@ -23,8 +23,8 @@ endorsement is implied.
 
 ## R2
 
-[yohanes/hoco-public](https://github.com/yohanes/hoco-public) — independent
-Q47 app SDK:
+[yohanes/hoco-public](https://github.com/yohanes/hoco-public) — MIT Q47 app
+SDK, pinned at `5c069552` in `third_party/hoco-public`. Docs:
 [README](https://github.com/yohanes/hoco-public/blob/HEAD/README.md),
 [hardware](https://github.com/yohanes/hoco-public/blob/HEAD/docs/hardware.md),
 [audio](https://github.com/yohanes/hoco-public/blob/HEAD/docs/audio.md),

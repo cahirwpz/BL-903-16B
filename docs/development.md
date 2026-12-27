@@ -9,8 +9,10 @@ independent SDK for the HOCO Q47 [R2]. It reports the same stock SDK ID,
 CK803S ABI v2, PSRAM base and DFXZ format. It provides runtime, display,
 input, timer, audio, FAT16, SDL2 simulation and a Game Boy sample.
 
-Performance on BL-903-16B is unknown. No Q47 code is imported here, and no
-vendor SDK or proprietary library is used.
+We pin [yohanes/hoco-public](https://github.com/yohanes/hoco-public) (MIT)
+untouched under `third_party/hoco-public`. Our bare-metal SDL2 shim lives in
+`src/sdl2/` with a sample app in `src/apps/hello/`. No vendor SDK or
+proprietary library is used.
 
 ### Differences that matter
 
@@ -40,9 +42,9 @@ raw BIN rules and return-to-menu behaviour may differ.
 ### Software bring-up
 
 - [x] Install the C-SKY toolchain [R10] (via `source ./activate`; GCC 6.3.0).
+- [x] Build a bare-metal SDL2 shim (`src/sdl2/`) and sample `.dfxz` app.
 - [ ] Read 16-bit board ID at `0x20043804` ([runtime](runtime.md)) to resolve
   exact GPIO pins.
-- [ ] Build a minimal colour-bar test app with no storage writes.
 - [ ] Run from RAM via debugger, or test a private flash copy keeping pre-FAT
   and tail intact.
 - [ ] Program a spare flash chip and verify via readback.

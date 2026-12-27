@@ -11,6 +11,8 @@ Rules for everyone who changes this repository, human or agent.
 | Repository rules | How the repo is maintained | This file, `checks/` |
 | Environment | Which tools exist and at which version | `activate`, `setup/` |
 | Hardware & format | Board, flash, format and debug notes | `docs/` |
+| Console code | SDL2 shim, unit tests and sample apps | `src/`, `cmake/` |
+| Third-party SDK | Pinned clean-room MIT submodules | `third_party/` |
 | Utilities & tests | Tool index, contracts and synthetic tests | `tools/README.md`, docstrings |
 | CI checks | Automated hooks and toolchain smoke tests | `.github/workflows/`, `.pre-commit-config.yaml` |
 

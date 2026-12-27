@@ -15,6 +15,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: Ensure Ninja is installed
+        run: |
+          if ! command -v ninja >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+          fi
       - name: Cache hook environments
         uses: actions/cache@v6
         with:
@@ -37,13 +44,14 @@ jobs:
         run: |
           . ./activate
           pre-commit run --all-files --show-diff-on-failure
-      - name: Verify C-SKY toolchain
+      - name: Verify C-SKY toolchain and SDL2 build
         shell: bash
         run: |
           . ./activate
           csky-elfabiv2-gcc --version
           csky-elfabiv2-gdb --version
-          printf 'int add(int a, int b) { return a + b; }\n' | \
-            csky-elfabiv2-gcc -mcpu=ck803 -Os -x c -c - -o /tmp/csky-smoke.o
-          csky-elfabiv2-objdump -d /tmp/csky-smoke.o
-          rm -f /tmp/csky-smoke.o
+          cmake --preset test
+          cmake --build --preset test
+          ctest --preset test --output-on-failure
+          cmake --preset txw818
+          cmake --build --preset txw818

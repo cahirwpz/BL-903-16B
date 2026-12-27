@@ -25,7 +25,7 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 | CPU & SoC | C-SKY ABI v2; Taixin TXW81x / TXW818 candidate | Strong inference; SKU unconfirmed |
 | Storage | 32 MiB Macronix SPI NOR (`C2 20 19`), FAT16 at `0x65000` | Verified from local dump |
 | App format | Flat binary at `0x38000000` in `.dfxz` (CRC16 + XZ) | Verified (101/101 stock files) |
-| Toolchain | C-SKY GCC 6.3.0, GDB, `flash.py` and `dfxz.py` | Working via `source ./activate` |
+| Toolchain | C-SKY GCC 6.3.0, CMake/Ninja, SDL2 shim, `flash.py` | Working via `source ./activate` |
 | Bring-up | JTAG2 (`PA9`/`PA10` candidates), LCD bus, button/mute GPIOs | Untested on live hardware |
 
 ## Jump in
@@ -43,10 +43,9 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 
 ```sh
 source ./activate
+bl903 test
+bl903 build hello
 python3 tools/flash.py inspect /path/to/backup.bin
-python3 tools/flash.py unpack /path/to/backup.bin extracted/
-python3 tools/flash.py pack extracted/ /path/outside/repo/repacked.bin
-python3 tools/dfxz.py verify extracted/fs/YogaGameData/GAMECODE/app.dfxz
 ```
 
 ## Documentation
@@ -66,8 +65,9 @@ python3 tools/dfxz.py verify extracted/fs/YogaGameData/GAMECODE/app.dfxz
 
 ## Scope
 
-Docs and original tools only; see [working rules](AGENTS.md). Never commit
-firmware, dumps, ROMs, media, vendor SDKs or serials. Keep photos, PCB
-layouts, schematics and trace maps out of Git too.
+Docs, original tools and MIT SDL2 shim only; see [LICENSE](LICENSE) and
+[working rules](AGENTS.md). Never commit firmware, dumps, ROMs, media,
+vendor SDKs or serials. Keep photos, PCB layouts, schematics and trace maps
+out of Git too.
 
 No affiliation with or endorsement by any retailer or chip vendor is implied.
