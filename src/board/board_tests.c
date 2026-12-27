@@ -37,6 +37,7 @@ static void mock_write(uint32_t address, uint32_t value) {
 #define BOARD_WRITE(a, v) mock_write((a), (v))
 #define BOARD_SYNC() ((void)0)
 #include "board.c"
+#include "pins.h"
 
 int hoco_init(void) {
     ++hoco_init_calls;

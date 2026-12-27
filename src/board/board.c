@@ -4,6 +4,7 @@
 
 #include "board.h"
 
+#include "apfd.h"
 #include "board_id.h"
 #include "board_io.h"
 #include "hoco.h"

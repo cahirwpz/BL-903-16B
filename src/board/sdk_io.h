@@ -9,8 +9,10 @@
 
 #include <stdint.h>
 
+#include "apfd.h"
 #include "board_id.h"
 #include "board_io.h"
+#include "pins.h"
 
 static inline uint32_t bl903_sdk_read(uintptr_t address) {
     uint32_t value = BOARD_READ(address);

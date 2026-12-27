@@ -31,6 +31,8 @@ the watchdog may reset the console.
 | [board.h](board.h) | Public functions and error codes |
 | [board.c](board.c) | Startup, watchdog, button mask and return to the menu |
 | [board_id.h](board_id.h) | Which board IDs we accept, and what the SDK sees |
+| [apfd.h](apfd.h) | Addresses in the loader's board record |
+| [pins.h](pins.h) | Speaker mute level and JTAG pins |
 | [sdk_io.h](sdk_io.h) | Hooks into the SDK's register macros, included by the build |
 | [panel.c](panel.c), [panel.h](panel.h) | Wake a known [LCD panel](../../docs/panel.md) that is asleep |
 | [board_io.h](board_io.h) | Register access that host tests can replace |
