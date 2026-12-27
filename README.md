@@ -30,7 +30,7 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 | App format | Flat binary at `0x38000000` in `.dfxz` (CRC16 + XZ) | Verified (101/101 stock files) |
 | Toolchain | C-SKY GCC 6.3.0, CMake/Ninja, SDL2 shim, `flash.py` | Working via `source ./activate` |
 | LCD panel | Ribbon `FPC28E2005A1`; [GC9307 candidate](docs/panel.md) | Strong inference; panel ID unread |
-| Board layer | Board ID, panel wake-up, watchdog, mute, menu return | Host tests only |
+| [Board layer](src/board/README.md) | Board ID, panel wake-up, watchdog, mute, menu return | Host tests only |
 | Bring-up | [Board ID](docs/board-id.md), buttons, UART log, JTAG2 | Untested on live hardware |
 
 ## Jump in
