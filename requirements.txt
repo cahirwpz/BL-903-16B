@@ -3,3 +3,5 @@
 pre-commit==4.7.0
 # checks/mdtools.py reads Markdown through markdown-it-py.
 markdown-it-py==4.3.0
+# tools/flash.py packs and unpacks FAT16 images via ChaN's FatFs.
+fatfs-ng==0.1.16

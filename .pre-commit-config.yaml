@@ -45,3 +45,10 @@ repos:
         language: system
         files: ^checks/.*\.py$
         pass_filenames: false
+
+      - id: tools-unittest           # Unit tests for tools/
+        name: tools unittest
+        entry: .venv/bin/python3 -m unittest discover -s tools -p '*_tests.py'
+        language: system
+        files: ^tools/.*\.py$
+        pass_filenames: false
