@@ -19,8 +19,10 @@ Keep each fact in one place and link to it from elsewhere.
 ## Scope and copyright
 
 Never commit firmware, dumps, extracted files, game names, artwork, audio,
-vendor SDKs, serials or photos. Keep backups and unpacked files outside Git
-(or in gitignored `extracted/`, `private/`, `*.bin`).
+vendor SDKs or serials. Treat the retail PCB as IP: commit no photos,
+layouts, schematics, BOMs or designator/trace maps. Keep backups and
+unpacked files outside Git (or in gitignored `extracted/`, `private/`,
+`*.bin`).
 
 All committed unit tests (`tools/*_tests.py`, `checks/*_tests.py`) must use
 synthetic fixtures only. Never make automated tests depend on a local

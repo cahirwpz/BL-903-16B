@@ -1,7 +1,8 @@
 # References and provenance
 
-Board notes come from photos, measurements and one private read on 2026-12-26.
-This repo keeps no stock firmware, media, serials, photos or game IDs.
+Board notes come from measurements, public docs and one private flash read on
+2026-12-26. This repo keeps no firmware, media, serials, photos, PCB
+layouts, schematics, BOMs or board trace maps.
 
 Use these labels when adding findings:
 
@@ -78,7 +79,7 @@ on txw.ac).
 ## R11
 
 [8002D example manufacturer specification](https://en.chipsourcetek.com/Audio-Chip/2199.html)
-— bridge-output audio amp; U4's actual maker is unknown.
+— bridge-output audio amp; the console amp's actual maker is unknown.
 
 ## R12
 
@@ -91,3 +92,9 @@ disassembly.
 [NonPIayerCharacter/OpenTXW81X](https://github.com/NonPIayerCharacter/OpenTXW81X/tree/05bd1742cd07e6d91f1276ca87baae374e156798)
 — public TXW81x tree (commit `05bd1742`). Checked `txw81x.h`, `hal/` and
 `dev/` display, DMA and audio headers read-only; no code imported.
+
+## R14
+
+[TXW81x Hardware Design Guide — Schematic](https://docs.txw.ac/docs/txw81x/hardware-design-guide/schematic/)
+— TXW818-C08L minimum system schematic, power rails and flash pins (read
+2026-12-27).
