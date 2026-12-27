@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "board.h"
 #include "hoco.h"
 #include "SDL2/SDL.h"
 #include "SDL2/sdl2_hoco_keymap.h"
@@ -14,6 +15,7 @@
 static uint16_t mock_fb[HOCO_WIDTH * HOCO_HEIGHT];
 static int mock_init_rc;
 static int mock_init_calls;
+static uint16_t mock_button_mask;
 static int mock_present_calls;
 static uint32_t mock_ticks;
 static uint16_t mock_buttons;
@@ -29,6 +31,7 @@ static void mock_reset(void) {
     memset(mock_fb, 0, sizeof(mock_fb));
     mock_init_rc = 0;
     mock_init_calls = 0;
+    mock_button_mask = 0xffffu;
     mock_present_calls = 0;
     mock_ticks = 0;
     mock_buttons = 0;
@@ -41,10 +44,12 @@ static void mock_reset(void) {
     mock_stream_user = NULL;
 }
 
-int hoco_init(void) {
+int bl903_board_init(void) {
     ++mock_init_calls;
     return mock_init_rc;
 }
+
+uint16_t bl903_board_button_mask(void) { return mock_button_mask; }
 
 uint16_t *hoco_framebuffer(void) { return mock_fb; }
 
@@ -98,6 +103,10 @@ void hoco_audio_stream(hoco_audio_fill fill, void *user) {
 
 static void test_lifecycle_and_surface(void) {
     mock_reset();
+    mock_init_rc = BL903_ERR_BOARD;
+    assert(SDL_Init(SDL_INIT_VIDEO) == -1);
+    assert(strcmp(SDL_GetError(), "unsupported board") == 0);
+    mock_init_calls = 0;
     mock_init_rc = -1;
     assert(SDL_Init(SDL_INIT_VIDEO) == -1);
     assert(SDL_GetError()[0] != '\0');
@@ -249,6 +258,13 @@ static void test_events_keymap_and_time(void) {
     assert(SDL_PollEvent(&ev) == 1 && ev.type == SDL_KEYUP && ev.key.keysym.sym == SDLK_UP);
     assert(SDL_PollEvent(&ev) == 1 && ev.type == SDL_KEYUP && ev.key.keysym.sym == SDLK_LCTRL);
     assert(SDL_PollEvent(&ev) == 1 && ev.type == SDL_QUIT);
+    assert(SDL_PollEvent(&ev) == 0);
+
+    /* A pin that is not a button on this board must not quit the app. */
+    mock_buttons = 0;
+    assert(SDL_PollEvent(&ev) == 0);
+    mock_button_mask = (uint16_t)(0xffffu & ~(unsigned)HOCO_ON_VOL);
+    mock_buttons = HOCO_ON_VOL;
     assert(SDL_PollEvent(&ev) == 0);
 
     SDL_Quit();

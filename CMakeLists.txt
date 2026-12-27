@@ -116,8 +116,9 @@ function(bl903_add_app name)
   endif()
 endfunction()
 
-# Desktop builds use the system SDL2 instead of our shim.
+# Desktop builds use the system SDL2 instead of our shim and board layer.
 if(NOT BL903_MODE STREQUAL "host-sdl2")
+  add_subdirectory(src/board)
   add_subdirectory(src/sdl2)
 endif()
 

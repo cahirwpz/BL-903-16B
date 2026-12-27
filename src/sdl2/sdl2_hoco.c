@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "board.h"
 #include "hoco.h"
 #include "SDL2/SDL.h"
 #include "SDL2/sdl2_hoco_keymap.h"
@@ -307,7 +308,7 @@ void sdl2_hoco_set_quit_mask(uint16_t hoco_button_mask) {
 }
 
 static void pump_buttons(void) {
-    uint16_t cur = hoco_buttons();
+    uint16_t cur = (uint16_t)(hoco_buttons() & bl903_board_button_mask());
     uint16_t diff = (uint16_t)(cur ^ g_prev_buttons);
     if (!diff) return;
     Uint32 now = hoco_ticks_ms();
@@ -351,8 +352,11 @@ int SDL_Init(Uint32 flags) {
         set_error("");
         return 0;
     }
-    if (hoco_init() != 0) {
-        set_error("hoco_init failed");
+    int rc = bl903_board_init();
+    if (rc != 0) {
+        set_error(rc == BL903_ERR_BOARD ? "unsupported board"
+                  : rc == BL903_ERR_NO_RECORD ? "no board ID from loader"
+                  : "hoco_init failed");
         return -1;
     }
     init_tex_pool();
