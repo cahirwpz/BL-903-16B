@@ -1,3 +1,4 @@
 bl903_add_app(hello
-  main.c
+  SOURCES main.c
+  ASSETS base7mono8x8.png:font2
 )

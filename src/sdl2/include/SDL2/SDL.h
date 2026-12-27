@@ -69,6 +69,9 @@ typedef enum {
 #define SDL_DISABLE 0
 #define SDL_ENABLE  1
 
+/* Hints */
+#define SDL_HINT_RENDER_SCALE_QUALITY "SDL_RENDER_SCALE_QUALITY"
+
 typedef struct SDL_Window SDL_Window;
 typedef struct SDL_Renderer SDL_Renderer;
 typedef struct SDL_Texture SDL_Texture;

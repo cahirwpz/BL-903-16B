@@ -9,6 +9,7 @@ containers. Each tool's docstring states its contract and library quirks. Run
 | Tool | Does |
 | --- | --- |
 | [bl903.py](bl903.py) | builds, tests and runs `src/apps/` targets (`bl903` on `PATH`) |
+| [png2c.py](png2c.py) | converts `src/apps/*/assets/*.png` into C headers at build time |
 | [flash.py](flash.py) | inspects, lists, unpacks and packs 32 MiB SPI NOR images |
 | [dfxz.py](dfxz.py) | verifies, unwraps and wraps CRC-16/KERMIT + XZ files |
 

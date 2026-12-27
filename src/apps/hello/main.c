@@ -3,33 +3,11 @@
 #include <stdint.h>
 #include <SDL2/SDL.h>
 
+#include "base7mono8x8.h"
+
 #define SCREEN_W 320
 #define SCREEN_H 240
-
-typedef struct {
-    char ch;
-    uint8_t rows[7];
-} Glyph5x7;
-
-static const Glyph5x7 k_font[] = {
-    { ' ', { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } },
-    { '-', { 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00 } },
-    { '0', { 0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E } },
-    { '1', { 0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E } },
-    { '2', { 0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F } },
-    { '3', { 0x0E, 0x11, 0x01, 0x06, 0x01, 0x11, 0x0E } },
-    { '6', { 0x0E, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x0E } },
-    { '9', { 0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C } },
-    { 'B', { 0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E } },
-    { 'D', { 0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E } },
-    { 'E', { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F } },
-    { 'H', { 0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 } },
-    { 'L', { 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F } },
-    { 'O', { 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E } },
-    { 'R', { 0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11 } },
-    { 'S', { 0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E } },
-    { 'W', { 0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11 } },
-};
+#define HOST_SCALE 3
 
 static uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
     return (uint16_t)(((uint16_t)(r & 0xF8u) << 8) |
@@ -37,18 +15,20 @@ static uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
                       ((uint16_t)b >> 3));
 }
 
-static void draw_glyph(uint16_t *fb, int pitch_px, int x, int y, int scale, char c, uint16_t color) {
-    const uint8_t *rows = NULL;
-    for (unsigned i = 0; i < sizeof(k_font) / sizeof(k_font[0]); ++i) {
-        if (k_font[i].ch == c) {
-            rows = k_font[i].rows;
-            break;
-        }
+static void draw_glyph(uint16_t *fb, int pitch_px, int x, int y, int scale,
+                       char c, uint16_t fg, uint16_t shadow) {
+    unsigned code = (unsigned)(uint8_t)c;
+    if (code < BASE7MONO8X8_FIRST_CHAR ||
+        code >= BASE7MONO8X8_FIRST_CHAR + BASE7MONO8X8_COUNT) {
+        return;
     }
-    if (!rows) return;
-    for (int ry = 0; ry < 7; ++ry) {
-        for (int rx = 0; rx < 5; ++rx) {
-            if (!(rows[ry] & (1u << (4 - rx)))) continue;
+    const uint16_t *rows = base7mono8x8_glyphs[code - BASE7MONO8X8_FIRST_CHAR];
+    for (int ry = 0; ry < BASE7MONO8X8_TILE_H; ++ry) {
+        uint16_t bits = rows[ry];
+        for (int rx = 0; rx < BASE7MONO8X8_TILE_W; ++rx) {
+            unsigned idx = (bits >> (14 - 2 * rx)) & 3u;
+            if (idx == 0) continue;
+            uint16_t color = (idx == 1u) ? shadow : fg;
             for (int sy = 0; sy < scale; ++sy) {
                 int py = y + ry * scale + sy;
                 if (py < 0 || py >= SCREEN_H) continue;
@@ -63,9 +43,11 @@ static void draw_glyph(uint16_t *fb, int pitch_px, int x, int y, int scale, char
     }
 }
 
-static void draw_text(uint16_t *fb, int pitch_px, int x, int y, int scale, const char *s, uint16_t color) {
+static void draw_text(uint16_t *fb, int pitch_px, int x, int y, int scale,
+                      const char *s, uint16_t fg, uint16_t shadow) {
     for (int i = 0; s[i] != '\0'; ++i) {
-        draw_glyph(fb, pitch_px, x + i * 6 * scale, y, scale, s[i], color);
+        draw_glyph(fb, pitch_px, x + i * BASE7MONO8X8_TILE_W * scale,
+                   y, scale, s[i], fg, shadow);
     }
 }
 
@@ -84,14 +66,16 @@ static void render_backdrop(uint16_t *fb, int pitch_px) {
     }
     for (int i = 0; i < 8; ++i) {
         int x0 = 16 + i * 36;
-        for (int y = 164; y < 196; ++y) {
+        for (int y = 160; y < 192; ++y) {
             for (int x = x0; x < x0 + 32; ++x) {
                 fb[y * pitch_px + x] = bars[i];
             }
         }
     }
-    draw_text(fb, pitch_px, 28, 44, 4, "HELLO WORLD", rgb565(255, 255, 255));
-    draw_text(fb, pitch_px, 68, 96, 2, "BL-903-16B SDL2", rgb565(120, 220, 255));
+    uint16_t shadow = rgb565(0, 0, 0);
+    draw_text(fb, pitch_px, 16, 36, 3, "HELLO WORLD!", rgb565(255, 255, 255), shadow);
+    draw_text(fb, pitch_px, 40, 76, 2, "BL-903-16B SDL2", rgb565(120, 220, 255), shadow);
+    draw_text(fb, pitch_px, 72, 224, 1, "D-Pad: move   A: color", rgb565(200, 210, 230), shadow);
 }
 
 int main(int argc, char **argv) {
@@ -102,11 +86,14 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+
     SDL_Window *win = SDL_CreateWindow("BL-903-16B Hello",
                                        SDL_WINDOWPOS_CENTERED,
                                        SDL_WINDOWPOS_CENTERED,
-                                       SCREEN_W, SCREEN_H,
-                                       SDL_WINDOW_SHOWN);
+                                       SCREEN_W * HOST_SCALE,
+                                       SCREEN_H * HOST_SCALE,
+                                       SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
     if (!win) {
         SDL_Quit();
         return 1;
@@ -118,6 +105,8 @@ int main(int argc, char **argv) {
         SDL_Quit();
         return 1;
     }
+    SDL_RenderSetLogicalSize(ren, SCREEN_W, SCREEN_H);
+    SDL_RenderSetIntegerScale(ren, SDL_TRUE);
 
     SDL_Texture *backdrop = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565,
                                               SDL_TEXTUREACCESS_STREAMING,
@@ -143,7 +132,7 @@ int main(int argc, char **argv) {
         { 255,  96, 160 }
     };
     int box_x = (SCREEN_W - 24) / 2;
-    int box_y = 128;
+    int box_y = 120;
     int color_idx = 0;
     int running = 1;
 

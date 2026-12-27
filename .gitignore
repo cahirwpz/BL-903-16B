@@ -17,6 +17,7 @@
 *.map
 *.bmp
 *.png
+!/src/apps/*/assets/*.png
 *.jpg
 *.jpeg
 *.wav

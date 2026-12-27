@@ -13,6 +13,13 @@ set_property(CACHE BL903_MODE PROPERTY STRINGS txw818 test host-sdl2)
 set(HOCO_SDK_DIR "${CMAKE_SOURCE_DIR}/third_party/hoco-public/sdk")
 set(STRICT_C_FLAGS -Wall -Wextra -Werror)
 
+if(EXISTS "${CMAKE_SOURCE_DIR}/.venv/bin/python3")
+  set(BL903_PYTHON "${CMAKE_SOURCE_DIR}/.venv/bin/python3")
+else()
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  set(BL903_PYTHON "${Python3_EXECUTABLE}")
+endif()
+
 if(BL903_MODE STREQUAL "txw818")
   if(NOT EXISTS "${HOCO_SDK_DIR}/include/hoco.h")
     message(FATAL_ERROR "Missing third_party/hoco-public. Run `source ./activate` or `git submodule update --init`.")
@@ -47,8 +54,6 @@ if(BL903_MODE STREQUAL "txw818")
   target_link_libraries(sdl2_hoco PUBLIC hoco_sdk)
   target_compile_options(sdl2_hoco PRIVATE ${STRICT_C_FLAGS})
 
-  find_package(Python3 COMPONENTS Interpreter REQUIRED)
-
 elseif(BL903_MODE STREQUAL "test")
   enable_testing()
   add_executable(sdl2_tests
@@ -71,13 +76,46 @@ else()
 endif()
 
 function(bl903_add_app name)
+  cmake_parse_arguments(APP "" "" "SOURCES;ASSETS" ${ARGN})
+  if(NOT APP_SOURCES)
+    set(APP_SOURCES ${APP_UNPARSED_ARGUMENTS})
+  endif()
+
+  set(gen_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+  set(gen_headers "")
+  foreach(spec IN LISTS APP_ASSETS)
+    string(REPLACE ":" ";" parts "${spec}")
+    list(LENGTH parts n_parts)
+    if(NOT n_parts EQUAL 2)
+      message(FATAL_ERROR "Asset spec '${spec}' must be '<file>:<format>'")
+    endif()
+    list(GET parts 0 asset_file)
+    list(GET parts 1 asset_fmt)
+    get_filename_component(asset_stem "${asset_file}" NAME_WE)
+    set(in_path "${CMAKE_CURRENT_SOURCE_DIR}/assets/${asset_file}")
+    set(out_path "${gen_dir}/${asset_stem}.h")
+    add_custom_command(
+      OUTPUT "${out_path}"
+      DEPENDS "${in_path}" "${CMAKE_SOURCE_DIR}/tools/png2c.py"
+      COMMAND "${BL903_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/png2c.py"
+              "${in_path}" "${out_path}"
+              --name "${asset_stem}" --format "${asset_fmt}"
+      COMMENT "Converting asset ${asset_file} (${asset_fmt})"
+      VERBATIM
+    )
+    list(APPEND gen_headers "${out_path}")
+  endforeach()
+
   if(BL903_MODE STREQUAL "txw818")
-    add_executable(${name} ${ARGN} $<TARGET_OBJECTS:hoco_sdk>)
+    add_executable(${name} ${APP_SOURCES} ${gen_headers} $<TARGET_OBJECTS:hoco_sdk>)
     set_target_properties(${name} PROPERTIES
       SUFFIX ".elf"
       RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
       LINK_DEPENDS "${HOCO_SDK_DIR}/link.ld"
     )
+    if(gen_headers)
+      target_include_directories(${name} PRIVATE "${gen_dir}")
+    endif()
     target_link_libraries(${name} PRIVATE SDL2::SDL2)
     target_compile_options(${name} PRIVATE ${STRICT_C_FLAGS})
     target_link_options(${name} PRIVATE
@@ -93,9 +131,9 @@ function(bl903_add_app name)
         "${CMAKE_BINARY_DIR}/${name}.dfxz"
       DEPENDS ${name} "${CMAKE_SOURCE_DIR}/tools/dfxz.py"
       COMMAND "${CSKY_OBJCOPY}" -O binary "$<TARGET_FILE:${name}>" "${CMAKE_BINARY_DIR}/${name}.bin"
-      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/dfxz.py"
+      COMMAND "${BL903_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/dfxz.py"
               wrap --force "${CMAKE_BINARY_DIR}/${name}.bin" "${CMAKE_BINARY_DIR}/${name}.dfxz"
-      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/dfxz.py"
+      COMMAND "${BL903_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/dfxz.py"
               verify "${CMAKE_BINARY_DIR}/${name}.dfxz"
       COMMAND "${CSKY_SIZE}" "$<TARGET_FILE:${name}>"
       COMMENT "Wrapping and verifying ${name}.dfxz"
@@ -103,10 +141,13 @@ function(bl903_add_app name)
     )
     add_custom_target(${name}_dfxz ALL DEPENDS "${CMAKE_BINARY_DIR}/${name}.dfxz")
   elseif(BL903_MODE STREQUAL "host-sdl2")
-    add_executable(${name} ${ARGN})
+    add_executable(${name} ${APP_SOURCES} ${gen_headers})
     set_target_properties(${name} PROPERTIES
       RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
+    if(gen_headers)
+      target_include_directories(${name} PRIVATE "${gen_dir}")
+    endif()
     target_compile_options(${name} PRIVATE ${STRICT_C_FLAGS})
     if(TARGET SDL2::SDL2)
       target_link_libraries(${name} PRIVATE SDL2::SDL2)
