@@ -11,12 +11,13 @@ CRC-16/MODBUS check (observed, own dump, 2026-12-27).
 | Start | End | Contents | Status |
 | --- | --- | --- | --- |
 | `0x00000` | `0x000B1` | Boot header and three function blocks | Observed |
-| `0x00200` | `0x00207` | Seven bytes, then zeros | Unknown |
-| `0x00C00` | `0x4E210` | Loader code, 316,944 bytes, scrambled | Observed |
-| `0x4E210` | `0x64BFF` | 92,655 bytes with uniform byte counts | Unknown |
+| `0x00200` | `0x00207` | Copy of decoded loader `0x00180..0x00187` | Observed |
+| `0x00C00` | `0x4E210` | Loader code, 316,944 B ([encoding](boot-encoding.md)) | Observed |
+| `0x4E210` | `0x64BFF` | 92,655 B blob; four geometry words at `0x64BF0` | Unknown |
 
-The second blob lies outside the length the header gives. It may be
-compressed or encrypted data.
+The second blob lies outside the header length. Its last 16 bytes
+(`0x64BF0..0x64BFF`) hold `0x01FF4000`, `0x01FEA000`, `0x01F8F000` and
+`0x00064400`, matching the [flash](flash.md) layout.
 
 ## Header fields
 
@@ -41,9 +42,15 @@ Function block 4 is not in [R22]. It repeats the SDK version and revision.
 
 ## Checks and limits
 
-The CRC-16 over the stored code does not match `0xAE10`. In [R23], which has
-AES off, it does match (observed). Our CRC most likely covers the unscrambled
-code.
+The loader scrambler is fully decoded; see [boot encoding](boot-encoding.md)
+and `tools/boot.py`.
+
+`CRC-16/MODBUS` of the decoded loader is `0xC1E4` (raw is `0xAAC7`), not
+`0xAE10`. Appending `0x4E210..0x64BFF` does not yield `0xAE10`. In [R23],
+with AES off, it does match (observed).
+
+One non-zero word at decoded `0x4D60C` (`0xAEC02E8E`) and header offset `0x16`
+(`0x0010`) remain unknown. Why `0xAE10` differs with AES on is still open.
 
 The header enables no quad-enable command sequence. The flash chip may
 therefore need its quad-enable bit set already (candidate). Check this before
