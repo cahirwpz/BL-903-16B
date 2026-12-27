@@ -24,7 +24,7 @@ endif
 
 .PHONY: all clean
 
-all: setup/build/packages.ok .venv/.installed .venv/csky-elfabiv2/bin/csky-elfabiv2-gcc
+all: setup/build/packages.ok .venv/.installed .venv/bin/bl903 .venv/csky-elfabiv2/bin/csky-elfabiv2-gcc third_party/hoco-public/sdk/include/hoco.h
 
 # Removes the tools and this file's state; the next activate starts afresh.
 # The pre-commit hook stays, and fails until then.
@@ -55,3 +55,14 @@ setup/build/packages.ok: setup/check-packages.sh
 # script's hash. A target is a file that the script writes last.
 .venv/csky-elfabiv2/bin/csky-elfabiv2-gcc: $(KEYS)/csky-toolchain | .venv/.installed setup/build/packages.ok
 	@setup/install/csky-toolchain.sh
+
+# Relocatable launcher for tools/bl903.py on PATH via .venv/bin.
+.venv/bin/bl903: | .venv/.installed
+	@printf '%s\n' '#!/bin/sh' \
+	  'dir=$$(CDPATH="" cd -- "$$(dirname -- "$$0")" && pwd)' \
+	  'exec "$${dir}/python3" "$${dir}/../../tools/bl903.py" "$$@"' > $@
+	@chmod +x $@
+
+# Populate the pinned submodule on plain git clones.
+third_party/hoco-public/sdk/include/hoco.h: | setup/build/packages.ok
+	@git submodule update --init third_party/hoco-public

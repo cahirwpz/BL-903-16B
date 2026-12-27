@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "txw818",
+      "displayName": "TXW818 bare-metal (.dfxz)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/txw818",
+      "toolchainFile": "${sourceDir}/cmake/csky-txw818.cmake",
+      "cacheVariables": {
+        "BL903_MODE": "txw818"
+      }
+    },
+    {
+      "name": "test",
+      "displayName": "Host SDL2 shim unit tests",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/test",
+      "cacheVariables": {
+        "BL903_MODE": "test",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "host-sdl2",
+      "displayName": "Desktop SDL2 app build (requires libsdl2-dev)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host-sdl2",
+      "cacheVariables": {
+        "BL903_MODE": "host-sdl2",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "txw818",
+      "configurePreset": "txw818"
+    },
+    {
+      "name": "test",
+      "configurePreset": "test"
+    },
+    {
+      "name": "host-sdl2",
+      "configurePreset": "host-sdl2"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "test",
+      "configurePreset": "test",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
