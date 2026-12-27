@@ -26,10 +26,11 @@ endorsement is implied.
 Q47 app SDK:
 [README](https://github.com/yohanes/hoco-public/blob/HEAD/README.md),
 [hardware](https://github.com/yohanes/hoco-public/blob/HEAD/docs/hardware.md),
+[audio](https://github.com/yohanes/hoco-public/blob/HEAD/docs/audio.md),
 [build](https://github.com/yohanes/hoco-public/blob/HEAD/docs/build.md),
 [install](https://github.com/yohanes/hoco-public/blob/HEAD/docs/install.md),
 [provenance](https://github.com/yohanes/hoco-public/blob/HEAD/docs/provenance.md).
-Read on 2026-12-26; `HEAD` may change.
+Read on 2026-12-26 and 2026-12-27; `HEAD` may change.
 
 ## R3
 
@@ -88,5 +89,5 @@ disassembly.
 ## R13
 
 [NonPIayerCharacter/OpenTXW81X](https://github.com/NonPIayerCharacter/OpenTXW81X/tree/05bd1742cd07e6d91f1276ca87baae374e156798)
-— public TXW81x tree (commit `05bd1742`). Checked `txw81x.h` base addresses
-read-only; no code imported.
+— public TXW81x tree (commit `05bd1742`). Checked `txw81x.h`, `hal/` and
+`dev/` display, DMA and audio headers read-only; no code imported.

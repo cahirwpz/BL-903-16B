@@ -47,9 +47,9 @@ not a CPU ID read here.
 | On-package flash | None | None |
 | Package | QFN68, 7 × 7 mm | QFN68, 7 × 7 mm |
 
-Datasheets list RGB/8080/6800 LCD, 2D DMA, scale, rotate, OSD, alpha, DAC and
-timers [R3], [R4]. Availability here is untested. Do not read "32-bit"
-branding as a pixel format or clock speed.
+See [peripherals](peripherals.md) for candidate 2D, DMA and audio blocks
+[R3], [R4]. Availability is untested. Do not read "32-bit" branding as a
+pixel format or clock speed.
 
 One 320 × 240 RGB565 frame is 153,600 bytes (150 KiB). Double buffering needs
 300 KiB, exceeding SRAM, so it requires PSRAM or another scheme.

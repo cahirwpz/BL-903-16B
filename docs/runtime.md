@@ -18,7 +18,8 @@ calls init and `main`.
 ## Verified TXW81x MMIO bases
 
 Literal pools in stock `.dfxz` binaries match the TXW81x peripheral bases in
-[R2] and [R13].
+[R2] and [R13]. See [peripherals](peripherals.md) for display, DMA and audio
+capabilities.
 
 **Table 1.** SoC peripheral base addresses and provenance
 
