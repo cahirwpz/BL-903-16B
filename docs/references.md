@@ -40,8 +40,7 @@ chip variants, CPU, max clock, RAM sizes and packages.
 ## R4
 
 [TXW818 datasheet v1.2](https://www.txw.ac/assets/datasheets/txw818-1.2-e4655d5056438450.pdf)
-— block map, pinout (p. 6), package size, pin mux and CPU/RAM specs (hosted
-on txw.ac).
+— block map, pinout (p. 6), package, pin mux and CPU/RAM specs.
 
 ## R5
 
@@ -58,7 +57,7 @@ on txw.ac).
 ## R7
 
 [Taixin TXW81x SDK quick-start manual](https://taixin-semi.com/en/docs/txw81x/latest/TXW81x%20SDK%E5%BF%AB%E9%80%9F%E5%85%A5%E9%97%A8%E6%89%8B%E5%86%8C?navigation=1&series=txw81x)
-— debugger setup, flash tools, startup and peripherals.
+— debugger setup, flash tools and peripherals.
 
 ## R8
 
@@ -88,14 +87,13 @@ on txw.ac).
 ## R13
 
 [NonPIayerCharacter/OpenTXW81X](https://github.com/NonPIayerCharacter/OpenTXW81X/tree/05bd1742cd07e6d91f1276ca87baae374e156798)
-— public TXW81x tree (commit `05bd1742`). Checked `txw81x.h`, `hal/` and
-`dev/` display, DMA and audio headers read-only; no code imported.
+— public TXW81x tree (commit `05bd1742`). Read its headers only; no code
+imported.
 
 ## R14
 
 [TXW81x Hardware Design Guide — Schematic](https://docs.txw.ac/docs/txw81x/hardware-design-guide/schematic/)
-— TXW818-C08L minimum system schematic, power rails and flash pins (read
-2026-12-27).
+— TXW818-C08L minimum system, power rails and flash pins (read 2026-12-27).
 
 ## R15
 
@@ -108,14 +106,14 @@ and
 ## R16
 
 [T-Head XuanTie E803](https://www.xrvm.com/product/xuantie/E803) — official
-E803/CK803 core overview (3-stage pipeline, 16/32-bit ISA; read 2026-12-27).
+E803/CK803 core overview (read 2026-12-27).
 
 ## R17
 
 [tomek10861/bl903-homebrew](https://github.com/tomek10861/bl903-homebrew/tree/bf7d563)
 (commit `bf7d563`, 2026-12-23) — GPL-3.0 SDK, emulator and demos for the same
-board marking. Read for facts only; no code imported. One stock app it traced
-matches ours by SHA-256, but the full flash images differ.
+board marking. Read for facts only. One stock app matches ours by SHA-256;
+the flash images differ.
 
 ## R18
 
@@ -140,3 +138,13 @@ Covers panel ID, status bits and commands of our likely LCD controller.
 [T-Head Debugger Server user guide V4.18](https://whycan.com/files/members/14484/T-Head+Debugger+Server+User+Guide.pdf)
 (read 2026-12-27, SHA-256
 `c45fd650f4fc1cd792202d3392a0b19d5434d68e99167676550ea014b090adf1`).
+
+## R22
+
+[Taixin-Semiconductor/TXW82x_FPV `fwinfo.h`](https://github.com/Taixin-Semiconductor/TXW82x_FPV/blob/5cd447a898a7254767e5ee3eba83919359d40342/sdk/include/lib/ota/fwinfo.h)
+(commit `5cd447a`, 2026-12-24, Apache-2.0) — official SPI boot header layout.
+
+## R23
+
+[atc1441/TXW818_WalkieTalkie_Doom](https://github.com/atc1441/TXW818_WalkieTalkie_Doom/tree/3df4ed9938379f5cd633dc2ec46dff9146b0d54c)
+(commit `3df4ed9`, 2026-06-29) — TXW818 project, plain boot image.

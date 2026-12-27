@@ -48,15 +48,14 @@ CPU addresses.
 
 | Start | End | Size | Description |
 | --- | --- | --- | --- |
-| `0x0000000` | `0x0065000` | 404 KiB | Non-FAT boot (`0x5A69`, `0x18000000`), high entropy |
+| `0x0000000` | `0x0065000` | 404 KiB | [Boot loader](boot.md): Taixin header, scrambled code |
 | `0x0065000` | `0x0066000` | 4 KiB | FAT16 boot sector |
 | `0x0066000` | `0x006A000` | 16 KiB | Single FAT (4 logical sectors) |
 | `0x006A000` | `0x006E000` | 16 KiB | Root directory (512 entries) |
 | `0x006E000` | `0x1FF4000` | ~31.5 MiB | Cluster data area |
 | `0x1FF4000` | `0x2000000` | 48 KiB | Tail: `0xFF` except 520 B `syscfg` at `0x1FFE000` |
 
-`boot.bin` starts with `0x5A69` and `0x55AA` at `0x24`, with ~7.99 entropy in
-`0x4000..0x64000` (observed; undecoded). The tail holds `0x1234` and SDK
+`boot.bin` holds the [boot loader](boot.md). The tail holds `0x1234` and SDK
 `syscfg` bytes at `0x1FFE000` (strong inference). Keep both intact.
 
 ### FAT16 volume
