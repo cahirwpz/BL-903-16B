@@ -29,15 +29,15 @@ This repo keeps no retail PCB pad or trace maps. With batteries removed,
 locate pin 1 on your SoC. Check continuity from datasheet pins 47–49 to
 accessible pads.
 
-Check whether `PA9` or `PA10` share buttons or power nets before connecting
-a probe. Shared switches still work when open, unless firmware remaps the
-pins. Never attach probes to unverified power pads.
+Check `PA9` and `PA10` for power nets before connecting a probe. The loader
+polls both as button inputs; switches work when open unless firmware remaps
+them. Never attach probes to unverified power pads.
 
 ## UART log
 
 [R17] reports stock logs on `PA12` (UART0 TX) at 921600 baud, 8N1. [R2] also
-finds UART0 TX there, shared with speaker mute. Stock code confirms the baud
-rate, but a [flag can turn the log off](startup.md#uart-log-gate).
+finds UART0 TX there, shared with speaker mute. The decoded loader sets
+`APFD+0x156 = 1`, keeping [the log off](startup.md#uart-log-gate) by default.
 
 Check for 3.3 V levels, then connect only GND and the console's TX. We have
 not tested this.
@@ -57,8 +57,9 @@ not tested this.
 6. With a tested recovery path, test a 32 MiB NOR algorithm on a spare
    chip. Skip chip erase.
 
-Stock code drives `PA10` early ([startup](startup.md)), so attaching after boot
-may fail. TXLink-Lite is an alternative [R6]; neither is proven here.
+The decoded loader drives `PA10` low, then sets `PA9`/`PA10` as button inputs
+with a `PA10` IRQ. Attaching after boot may fail. TXLink-Lite is an
+alternative [R6]; neither is proven here.
 
 Do not short flash pins or force rails.
 

@@ -15,9 +15,10 @@ CRC-16/MODBUS check (observed, own dump, 2026-12-27).
 | `0x00C00` | `0x4E210` | Loader code, 316,944 B ([encoding](boot-encoding.md)) | Observed |
 | `0x4E210` | `0x64BFF` | 92,655 B blob; four geometry words at `0x64BF0` | Unknown |
 
-The second blob lies outside the header length. Its last 16 bytes
-(`0x64BF0..0x64BFF`) hold `0x01FF4000`, `0x01FEA000`, `0x01F8F000` and
-`0x00064400`, matching the [flash](flash.md) layout.
+The second blob lies outside the header length. Past its code, the loader
+disables bus descrambling and checks for an `AA 55 C3` header. If absent, it
+reads `0x64BF0..0x64BFF` as [flash](flash.md) bounds (`0x01FF4000`,
+`0x01FEA000`, `0x01F8F000`, `0x00064400`).
 
 ## Header fields
 

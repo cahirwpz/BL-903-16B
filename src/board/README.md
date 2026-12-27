@@ -7,8 +7,8 @@ This code lets apps built with the HOCO SDK start on the BL-903-16B.
 The SDK in `third_party/hoco-public` targets one console, the HOCO Q47. It
 refuses to start on any other board ID.
 
-Our board ID is still unknown and probably differs. Stock code suggests that
-the display pins and most button pins match the Q47's.
+Our decoded loader sets board ID `0xad91`, which takes the default path. Its
+display pins, backlight PWM and base button map match the Q47's.
 
 We keep the SDK unmodified, so this layer adapts what differs.
 [board-id](../../docs/board-id.md#our-board-layer) lists each change, its

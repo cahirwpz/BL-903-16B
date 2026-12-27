@@ -24,7 +24,7 @@ Our bare-metal SDL2 shim lives in `src/sdl2/`, with a sample app in
 | --- | --- | --- |
 | Storage | SD card, 512 B sectors | SPI NOR, 4096 B FAT sectors |
 | App memory | PSRAM base `0x38000000`, CK803S | Matching startup; PSRAM size unmeasured |
-| Buttons / GPIO | Q47 pin map | D-pad, A/B, HOME, START; map depends on [board ID](board-id.md) |
+| Buttons / GPIO | Q47 pin map | `PA8..11`, `PA13..14`, `PC6..9`, `PA1` ADC ([board-id](board-id.md)) |
 | LCD | Q47 panel init | Same default pins in stock code; controller unknown |
 | Audio | Q47 driver | `8002D` amp; route unknown |
 | Loader | Q47 menu/return (`0:/`, `APFD[0x169]=1`) | NOR; [empty path](startup.md#return-to-menu) selects menu |
@@ -46,7 +46,7 @@ raw BIN rules and return-to-menu behaviour may differ.
 - [x] Install the C-SKY toolchain [R10] (via `source ./activate`; GCC 6.3.0).
 - [x] Build a bare-metal SDL2 shim (`src/sdl2/`), board layer (`src/board/`) and
   sample `.dfxz` app. Only host tests have run.
-- [ ] Read our [board ID](board-id.md), first via the UART log.
+- [x] Identify our [board ID](board-id.md) (`0xad91` in the decoded loader).
 - [ ] Run from RAM via debugger, or test a private flash copy keeping pre-FAT
   and tail intact.
 - [ ] Program a spare flash chip; stock apps may [reject it](board-id.md).
@@ -62,16 +62,15 @@ freeing space in a private image; keep stock apps outside Git.
 ### Hardware
 
 - Is the main SoC a TXW818-C04L, C08L or another variant?
-- Are JTAG2 pins (`PA9`/`PA10`) enabled, and do buttons share them?
+- Are JTAG2 pads (`PA9`/`PA10`, shared with buttons) accessible for debug?
 - Which 256 Mbit Macronix SKU is the SPI NOR, and does it support SFDP?
 - What are the oscillator, core clock, I/O rail and PSRAM size?
 - Which ID does our [LCD panel](panel.md) report?
 
 ### Firmware
 
-- Which clock, watchdog and log state does the loader set?
-- Can it load an original DFXZ app and return safely to the menu?
-- What do the non-FAT startup region and final 48 KiB hold?
+- Can the loader run an original DFXZ app and return safely to the menu?
+- What do `0x4E210..0x64BEF` and the final 48 KiB hold?
 - What are the real display and audio limits on this board?
 
 [R2]: references.md#r2

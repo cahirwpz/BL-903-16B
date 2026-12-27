@@ -61,7 +61,7 @@ Output drives the mono speaker via the `8002D` amp and volume wheel; see
 - Benchmark PSRAM cache and `M2M_DMA` (1D and single-kick `BLKCPY`).
 - Test `OSD_RGB_256` scanout, global `ALPHA`, gamma LUTs and `CCM`.
 - Test `AUDAC` above 16 kHz plus hardware `AUALAW` and `AUFADE`.
-- Read `APFD+0x17c` and `+0x180` for the speaker mute pin and level.
+- Confirm `PA12` speaker mute (active high in `APFD+0x17c/+0x180`) on hardware.
 
 [R2]: references.md#r2
 [R4]: references.md#r4

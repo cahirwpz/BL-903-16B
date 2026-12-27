@@ -1,7 +1,7 @@
 # Stock app startup
 
-What stock `.dfxz` apps do between reset and their first frame. Found by
-disassembly on 2026-12-27; no live hardware tests.
+What the [boot loader](boot.md) and stock `.dfxz` apps do between reset and
+the first frame. Found by disassembly on 2026-12-27; no live hardware tests.
 
 "101/101" means the same
 code is in every local app. "One app" means we traced a single game.
@@ -19,24 +19,23 @@ code is in every local app. "One app" means we traced a single game.
 | `PA10` | Drives it low before using the board ID | 101/101 |
 | UART0 | Opens at 921600 baud | 101/101 |
 
-The early watchdog period is probably 0.1–0.25 s (candidate). That assumes the
-later setting is in seconds. The state the loader leaves is unknown.
+The early watchdog period is probably 0.1–0.25 s (candidate). The decoded
+[boot loader](boot.md) sets 240 MHz (`0x0e4e1c00`) before starting the menu
+(observed, 2026-12-27). It also starts the watchdog at period code 8.
 
 ### UART log gate
 
 `APFD+0x156` decides what `PA12` does. Zero keeps the UART log on. Any other
 value turns the log off and frees `PA12` for speaker mute (observed).
 
-Apps set the flag to 1 when they rebuild a bad record. A silent `PA12` is
-therefore no proof of bad wiring.
+The decoded loader sets `APFD+0x156 = 1` (observed), so `PA12` is quiet by
+default. A silent `PA12` is therefore no proof of bad wiring.
 
 ## Loader record
 
-Apps check the `APFD` magic and checksum. If either is wrong, they clear the
-record, which leaves board ID 0 (one app).
-
-Neither the menu nor that app writes
-the ID directly. It likely comes from the loader.
+The loader builds `APFD` at `0x20043800` with board ID `0xad91`
+([board-id](board-id.md)), speaker mute and flash bounds. Apps check the
+magic and checksum; if bad, they clear the record.
 
 ## Panel
 

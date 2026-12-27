@@ -1,20 +1,25 @@
 # Board IDs and hardware selection
 
 Stock apps support many boards and choose one at run time from the loader's
-board ID. Findings come from reading the 101 local `.dfxz` apps on
-2026-12-27, checked against [R2] and [R17]. None are live hardware tests.
+board ID. Findings come from the [boot loader](boot.md) and 101 `.dfxz` apps
+(2026-12-27), checked against [R2] and [R17]. None are live hardware tests.
 
 ## Selection by board ID
 
 Every app reads the ID at `0x20043804` and branches on it (observed,
-101/101). Our unit's ID is **unknown**. The plaintext parts of the flash image
-hold no credible copy.
+101/101). Our decoded [boot loader](boot.md) hardcodes **`0xad91`** and
+writes it to `APFD+0x04` (observed, 2026-12-27).
+
+`0xad91` takes the default path and Q47's backlight PWM
+(`10000 - 100 * level`). It reads `PA1` via ADC and sets speaker mute to
+`PA12` high (`APFD+0x17c = 12`, `+0x180 = 1`).
 
 **Table 1.** Setup path per board ID (local `.dfxz`, 2026-12-27)
 
 | Board ID | Setup path | `src/board/` |
 | --- | --- | --- |
 | `0xac56`, `0xad98`, `0xbc34`, `0xca13`, `0xca14` | Four separate setup routines | Refused |
+| `0xad91` (our loader) | Default (`PA1` ADC, `PA12` mute high) | Supported |
 | `0xad9a` (Q47 [R2]) | Default | Supported |
 | `0xad94` | Default, inverted backlight PWM | Supported |
 | Any other | Default | Accepted; extra buttons may differ |
@@ -33,8 +38,8 @@ repeated it.
   dark. It now borrows a stock app's setup.
 - **Buttons:** It copied a shift-register reader that stock apps use only for
   ID `0xad98`. Every button exited to the menu; its fix is unconfirmed.
-- **Flash key:** It reports that stock apps check a key tied to the flash
-  chip. A copy on a spare chip may not run.
+- **Flash key:** Both [R17] and our decoded loader confirm a 16-byte SPI NOR
+  UUID digest check. A copy on a spare chip may not run.
 
 ## Our board layer
 
@@ -55,7 +60,8 @@ must call `bl903_watchdog_feed()`.
 
 - A running or unknown panel stays as the menu left it. Our wake-up sends only
   standard commands, so colours may differ from stock.
-- We do not set the CPU clock. Apps run at the loader's speed.
+- We do not set the CPU clock. Apps run at the loader's speed (240 MHz; see
+  [startup](startup.md)).
 - Only host tests have run.
 
 [R2]: references.md#r2

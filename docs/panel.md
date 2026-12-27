@@ -19,22 +19,23 @@ The matching setup uses 21 private commands. [R18] documents 11 of them,
 including the `0xfe`/`0xef` unlock pair. Related GalaxyCore chips share many,
 so this is no proof.
 
-## Board ID hint
+## Loader panel setups
 
-Stock apps do not know ID `0x009307`, so they would choose by board ID. The
-menu and one app agree on which boards use the matching setup.
+Our decoded [boot loader](boot.md) sets board ID `0xad91`
+([board-id](board-id.md)). It resets the panel (`PC10` high, `PC11` low/high
+100 ms), reads `0x04` and writes `APFD+0x184`.
 
-**Table 2.** Boards that select `WL_28X2005_A1` (local `.dfxz`, 2026-12-27)
+**Table 2.** Built-in 320 × 240 MCU-bus setups in the decoded loader (2026-12-27)
 
-| Board ID | Address mode (`0x36`) | Buttons |
-| --- | --- | --- |
-| `0xad64` | `0x28` | Direct GPIO |
-| `0xad97` | `0xe8` | Direct GPIO |
-| `0xad9b` | `0xe8` | Direct GPIO, plus `PA0` and `PA1` |
-| `0xad9c` | `0xe8` | Direct GPIO, plus an analog input |
-| `0xad98` | `0xe8` | Shift register; [refused](board-id.md) by our layer |
+| Panel ID (`0x04`) | Loader setup | Bus clock | `0x36` |
+| --- | --- | --- | --- |
+| `0x9206`, `0x9306` | `bl28v9019` (`0xfe`/`0xef`) | 10 MHz | `0x28` (patched) |
+| `0x9309` | `BT028QVQ_N32` (`0xfe`/`0xef`) | 10 MHz | `0x28` |
+| `0x303001` | `FPC_2806_V1` | 7 MHz | `0x60` |
+| `0x3e81f5`, `0x858552` | `wl28g105b` | 15 MHz | `0xa0` |
+| Any other (incl. `0x009307`) | `WL_28X1005` (`0xfe`/`0xef`) | 15 MHz | `0x28` |
 
-If the match holds, our board ID is one of these five.
+On `0xad91`, an unknown ID falls back to `0x28`, matching `src/board/panel.c`.
 
 ## Our wake-up code
 
@@ -47,7 +48,7 @@ status read `0x0a`, so we avoid it.
 - **Logic analyser:** Capture `D0`–`D7`, `/CS`, `RS`, `/WR` and `/RD` during a
   stock app start. Use inputs only and share only ground.
 - **What to look for:** The reply to `0x04` gives the panel ID. The value after
-  `0x36` narrows down the board ID.
+  `0x36` confirms the panel orientation.
 - **Test app:** Status bits 31–25 of `0x09` show the orientation the menu set.
 
 [R18]: references.md#r18
