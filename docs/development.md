@@ -25,7 +25,7 @@ Our bare-metal SDL2 shim lives in `src/sdl2/`, with a sample app in
 | --- | --- | --- |
 | Storage | SD card, 512 B sectors | SPI NOR, 4096 B FAT sectors |
 | App memory | PSRAM base `0x38000000`, CK803S | Matching startup; PSRAM size unmeasured |
-| Buttons / GPIO | Q47 pin map | `PA8..11`, `PA13..14`, `PC6..9`, `PA1` ADC ([board-id](board-id.md)) |
+| Buttons / GPIO | Q47 pin map | 10 active-low GPIOs + `PA1` ADC ladder ([controls](controls.md)) |
 | LCD | Q47 panel init | Same default pins in stock code; GC9307 [candidate](panel.md) |
 | Audio | Q47 driver | `DACOUT` to `8002D` amp ([hardware](hardware.md)) |
 | Loader | Q47 menu/return (`0:/`) | NOR; [empty path](startup.md#return-to-menu) selects menu |

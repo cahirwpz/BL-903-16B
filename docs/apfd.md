@@ -1,60 +1,61 @@
 # APFD: the loader's record for apps
 
 The [boot loader](boot.md) leaves a 1024-byte record in SRAM at `0x20043800`.
-It tells an app which board it runs on.
+It passes board ID, settings, flash bounds and panel data across warm resets.
 
 Findings come from the decoded loader and stock `.dfxz` apps, checked against
-Q47 [R2]. None are live hardware tests.
+Q47 [R2] (2026-12-28). None are live hardware tests. Apps clear the record if
+magic or checksum fail, or if `+0x174` is zero.
 
-Stock apps check the magic and checksum. If either is bad, they clear the
-record.
+## Core, menu and launch fields
 
-## Fields
+**Table 1.** Core, launch and menu `APFD` fields (observed, 2026-12-28)
 
-**Table 1.** Known `APFD` fields (2026-12-28)
-
-| Offset | Field | Provenance |
+| Offset | Type | Meaning |
 | --- | --- | --- |
-| `+0x0` | Magic `'APFD'` (`0x44465041`) | Observed in `.dfxz` + [R2] |
-| `+0x4` | 16-bit [board ID](board-id.md), at `0x20043804` | Observed in `.dfxz` and loader |
-| `+0x7` | Next app path (`1:/YogaGameData/...`) | Observed in `.dfxz` + [R2] |
-| `+0x107` | [Launch flag](#launch-flag) | Observed in `.dfxz` and loader |
-| `+0x10a` | Panel flag; apps [set up the panel](panel.md#stock-app-setups) regardless | Observed (one app) |
-| `+0x144` | Copy of the launch flag after a warm reset | Observed in loader |
-| `+0x156` | `PA12` use; see [UART log gate](#uart-log-gate) | Observed; loader sets `1` |
-| `+0x168` | Unknown; cleared on exit to the menu | Observed (one app) |
-| `+0x169` | Storage: `0` = NOR (`1:/`), `1` = SD (`0:/`) | Observed in `.dfxz`; Q47 uses `1` |
-| `+0x17c` / `+0x180` | Speaker mute pin and active level | Observed; loader sets `PA12`, `1` |
-| `+0x184` | 200-byte LCD [panel](panel.md) descriptor | Observed in loader |
-| `+0x3ff` | Zero-sum checksum over 1024 bytes | Observed in `.dfxz` + [R2] |
+| `+0x0` | `u32` | Magic `'APFD'` (`0x44465041`) |
+| `+0x4` | `u16` | [Board ID](board-id.md), at `0x20043804` |
+| `+0x6` | `u8` | Active menu language index (`0..11`) |
+| `+0x7` | `char[256]` | Next app path (`1:/YogaGameData/...`) |
+| `+0x107` | `u8` | [Launch flag](#launch-flag) |
+| `+0x10a` | `u8` | `lcd initied flag`; apps still [init panel](panel.md#stock-app-setups) |
+| `+0x10b` | `u8` | Menu cursor reset (`1` on cold boot; menu clears) |
+| `+0x10c..0x112` | `s16[3]` | Saved main menu selection indices (`+0x10c`, `+0x110`, `+0x112`) |
+| `+0x114` | `u8[48]` | Saved menu/app state buffer (`0x20043914`) |
+| `+0x144` | `u8` | Copy of `+0x107` saved after warm reset |
+| `+0x148..0x150` | `u32,u8,u8,u32` | App handoff check (`LoadData_SetPSResult` / `CheckPS`) |
+
+## Hardware, storage and panel fields
+
+**Table 2.** Hardware, flash and panel `APFD` fields (observed, 2026-12-28)
+
+| Offset | Type | Meaning |
+| --- | --- | --- |
+| `+0x154` / `+0x155` | `u8` / `u8` | Volume (`0..7`) and brightness (`0..100`) from [syscfg](syscfg.md) |
+| `+0x156` | `u8` | [UART log gate](#uart-log-gate) (`1` = log off, `PA12` mute) |
+| `+0x157` / `+0x158` | `u8` / `u8` | SPI flash mode (`3`) and storage flag |
+| `+0x15c..0x164` | `u32[3]` | NOR bounds: FAT off `-0xC00`, FAT size, reserved end |
+| `+0x168` | `u8` | App jump requested (`0` = return to menu) |
+| `+0x169` | `u8` | Storage: `0` = NOR (`1:/`), `1` = SD (`0:/`) |
+| `+0x16a` / `+0x16d` / `+0x170` | `u16,u8,u8` | Shootgame index (`0..100`), key-remap flag (`0`), ready guard |
+| `+0x174` / `+0x178` | `u32` / `u32` | Pointer to `+0x184` (`0x20043984`) and optional panel patch |
+| `+0x17c` / `+0x180` | `s32` / `u8` | Speaker mute pin (`12` = `PA12`, `-1` off) and active level (`1`) |
+| `+0x184` | `u8[200]` | `lcddev_t`: name, bus clock (`+0x28`), size (`+0x38/+0x3e`), init ptr (`+0x4c`) |
+| `+0x3ff` | `u8` | Zero-sum checksum over all 1024 bytes |
 
 ## UART log gate
 
-`+0x156` decides what `PA12` does. Zero keeps the UART log on. Any other value
-turns the log off and frees `PA12` for speaker mute (observed).
+`+0x156` controls `PA12`. Zero enables UART0 logging and sets mute pin `+0x17c`
+to `-1`. Non-zero silences UART0 and assigns `PA12` to speaker mute.
 
-Our loader sets it to `1`, so `PA12` is quiet by default. A silent `PA12` is
-therefore no proof of bad wiring.
+Our loader sets `1`; `0:/TestCfg.bin` can override it ([boot](boot.md#sd-card-boot)).
 
 ## Launch flag
 
-`+0x107` records whether the last app started.
+The loader sets `+0x107` to `1` before jumping (observed). All 101 stock apps
+clear it to `0` once drawing. After 40 failed file lookups, an app writes `2`.
 
-**Table 2.** Values of `+0x107` (decoded loader and stock apps, 2026-12-28)
-
-| Value | Set by | Meaning |
-| --- | --- | --- |
-| `1` | Loader, just before the jump | App has not drawn yet |
-| `0` | App, in its frame routine | App runs |
-| `2` | App, after 40 failed tries to find its file | App gave up and reset |
-
-All 101 apps contain both writes (observed); we traced the frame routine in two.
-The meanings are strong inference.
-
-After a warm reset, any non-zero value makes the loader select the menu
-(observed).
-
-Our `src/board/` never clears the flag. Its exit still selects the menu.
-Resetting into another app would fail (strong inference, untested).
+On warm reset, any non-zero value forces the menu; `src/board/` leaves it
+untouched.
 
 [R2]: references.md#r2

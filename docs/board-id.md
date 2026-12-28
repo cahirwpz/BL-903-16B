@@ -9,22 +9,23 @@ board ID. Findings come from the [boot loader](boot.md) and 101 `.dfxz` apps
 Every app reads the ID from [APFD](apfd.md) and branches on it (observed,
 101/101). Our loader [sets **`0xad91`**](boot.md#state-at-app-start).
 
-That ID takes the default path and Q47's backlight PWM
-(`10000 - 100 * level`). It reads `PA1` via ADC and mutes the speaker with
-`PA12` high.
+That ID takes the default path and Q47's [backlight PWM](controls.md#backlight-and-power)
+(`10000 - 100 * level`). It reads `PA1` via an [ADC key ladder](controls.md#pa1-adc-key-ladder).
+It also remaps `PA10`/`PA11` and mutes the speaker with `PA12` high.
 
-**Table 1.** Setup path per board ID (local `.dfxz`, 2026-12-27)
+**Table 1.** Setup path per board ID (local `.dfxz`, 2026-12-28)
 
 | Board ID | Setup path | `src/board/` |
 | --- | --- | --- |
 | `0xac56`, `0xad98`, `0xbc34`, `0xca13`, `0xca14` | Four separate setup routines | Refused |
-| `0xad91` (our loader) | Default (`PA1` ADC, `PA12` mute high) | Supported |
+| `0xad91` (our loader) | Default (`PA1` ADC ladder, `PA12` mute high) | Supported |
 | `0xad9a` (Q47 [R2]) | Default | Supported |
 | `0xad94` | Default, inverted backlight PWM | Supported |
 | Any other | Default | Accepted; extra buttons may differ |
 
-We disassembled one app. Its default path uses the display pins and base
-button map of [R2]. HOCO's drivers should therefore fit (strong inference).
+Default-path stock apps use the display pins and [button map](controls.md#digital-buttons)
+of [R2] (observed). Board `0xad91` remaps `PA10` and `PA11`. HOCO's drivers
+therefore fit (strong inference).
 
 See [startup](startup.md) for the clock, watchdog, log and panel steps.
 
@@ -50,7 +51,7 @@ repeated it.
 - It feeds the watchdog on every SDK timer read.
 - It ignores `PA1` (HOCO `ON_VOL`) unless the ID is `0xad9a`.
 - It wakes a known [panel](panel.md) that reports it is asleep or off.
-- It takes the speaker mute level from [APFD](apfd.md#fields).
+- It takes the speaker mute level from [APFD](apfd.md#hardware-storage-and-panel-fields).
 
 An app returns to the menu when `main()` returns. Long loops without SDL calls
 must call `bl903_watchdog_feed()`.

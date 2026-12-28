@@ -5,24 +5,25 @@ read from the live panel yet.
 
 ## Identification
 
-**Table 1.** Panel evidence (2026-12-27)
+**Table 1.** Panel evidence (2026-12-28)
 
 | Clue | Finding | Confidence |
 | --- | --- | --- |
 | Ribbon marking | `FPC28E2005A1`, with `2628` below it | Observed |
-| Matching stock setup | `WL_28X2005_A1`, identical in 101/101 apps | Strong inference (name only) |
-| Controller | GC9307 [R18] | Candidate |
-| Panel ID | `0x009307`, if the controller is right [R18] | Candidate |
+| Matching name in apps | `WL_28X2005_A1` (10 MHz), identical in 101/101 apps | Observed (name match) |
+| Fallback on `0xad91` | `WL_28X1005` (15 MHz) in both loader and apps | Observed |
+| Controller / ID | GC9307 / `0x009307` [R18] | Candidate |
 | Panel datasheet | None found for this marking | Unknown |
 
-The matching setup uses 21 private commands. [R18] documents 11 of them,
-including the `0xfe`/`0xef` unlock pair. Related GalaxyCore chips share many,
-so this is no proof.
+Both `WL_28X1005` and `WL_28X2005_A1` use `0xfe`/`0xef` unlock, `0x36 = 0x28`,
+`0x3a = 0x05` (RGB565) and an 8-bit 8080 bus. They differ in bus clock (15 vs.
+10 MHz) and private power/gamma registers (observed).
 
 ## Loader panel setups
 
-Our decoded [boot loader](boot.md) resets the panel (`PC10` high, `PC11`
-low/high 100 ms) and reads `0x04`. It stores a descriptor in [APFD](apfd.md).
+The decoded [boot loader](boot.md) resets the panel (`PC10` high, `PC11`
+low/high 100 ms) and reads `0x04`. It stores a 200-byte descriptor in
+[APFD](apfd.md).
 
 **Table 2.** Built-in 320 × 240 MCU-bus setups in the decoded loader (2026-12-27)
 
@@ -34,14 +35,12 @@ low/high 100 ms) and reads `0x04`. It stores a descriptor in [APFD](apfd.md).
 | `0x3e81f5`, `0x858552` | `wl28g105b` | 15 MHz | `0xa0` |
 | Any other (incl. `0x009307`) | `WL_28X1005` (`0xfe`/`0xef`) | 15 MHz | `0x28` |
 
-On our [board ID](board-id.md), an unknown panel ID falls back to `0x28`, matching `src/board/panel.c`.
-
 ## Stock app setups
 
-Each app start pulses `PC11` and sends a full init sequence. Apps read the ID
-with `0x04`; a flag in [APFD](apfd.md) does not skip this.
+Each app start pulses `PC11`, reads `0x04` and sends full init. `APFD+0x10a`
+does not skip this (observed).
 
-**Table 3.** Panel IDs recognised by stock apps (one app, 2026-12-27)
+**Table 3.** Panel IDs recognised by stock apps (101/101 apps, 2026-12-28)
 
 | Panel ID | Likely controller | `0x36` | Inverted |
 | --- | --- | --- | --- |
@@ -50,21 +49,14 @@ with `0x04`; a flag in [APFD](apfd.md) does not skip this.
 | `0x303001`, `0x303030` | Unknown | `0x60`; `0xe8` on `0xad9b` | No |
 | `0x3e81f5`, `0x858552` | ST7789V (second ID) | `0xa0` | Yes |
 
-Controller names are inferred from the IDs. For any other ID, apps choose by
-board ID.
-
-## Our wake-up code
-
-`src/board/panel.c` reads the ID (`0x04`) and status (`0x09`). It resets
-only a known panel that is asleep or off. [R18] does not describe the shorter
-status read `0x0a`, so we avoid it.
+For unknown IDs (including `0x009307`), apps choose by board ID. Board
+`0xad91` picks `WL_28X1005` (15 MHz, matching the loader). `WL_28X2005_A1` is
+chosen only for `0xad64`, `0xad97..0xad98` and `0xad9b..0xad9c` (observed).
 
 ## How to confirm
 
-- **Logic analyser:** Capture `D0`–`D7`, `/CS`, `RS`, `/WR` and `/RD` during a
-  stock app start. Use inputs only and share only ground.
-- **What to look for:** The reply to `0x04` gives the panel ID. The value after
-  `0x36` confirms the panel orientation.
-- **Test app:** Status bits 31–25 of `0x09` show the orientation the menu set.
+`src/board/panel.c` reads `0x04` and `0x09`, resetting only a known asleep or
+off panel. Capture `D0`–`D7` and control lines on a logic analyser to verify
+`0x04` and `0x36`.
 
 [R18]: references.md#r18
