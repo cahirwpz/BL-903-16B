@@ -58,12 +58,7 @@ Output drives the mono speaker via the `8002D` amp and volume wheel; see
 [hardware](hardware.md). Stock apps on the default path mute with
 `PA12` ([APFD](apfd.md#uart-log-gate)).
 
-## Bring-up checks
-
-- Benchmark PSRAM cache and `M2M_DMA` (1D and single-kick `BLKCPY`).
-- Test `OSD_RGB_256` scanout, global `ALPHA`, gamma LUTs and `CCM`.
-- Test `AUDAC` above 16 kHz plus hardware `AUALAW` and `AUFADE`.
-- Confirm `PA12` speaker mute ([active high](apfd.md#fields)) on hardware.
+Checks still to run on hardware are in [todo](todo.md#performance).
 
 [R2]: references.md#r2
 [R4]: references.md#r4

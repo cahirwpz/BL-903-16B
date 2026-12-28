@@ -43,17 +43,16 @@ Total cache size and associativity (typically 2-way on CK803) are still
 **unknown** on this silicon.
 
 The controller includes hardware counters: `CPFCR` (`+0xFF4`), `CPFATR`
-accesses (`+0xFF8`) and `CPFMTR` misses (`+0xFFC`) [R13].
+accesses (`+0xFF8`) and `CPFMTR` misses (`+0xFFC`) [R13]. Read them over JTAG2 to
+measure the cache.
 
-## Coding rules and bring-up checks
+## Coding rules
 
 - **No floating point:** Use integer or fixed-point math only. The `txw818`
   build links with `-nostdlib` (no `-lgcc`/`-lm`), so soft-float ops fail at
   link time.
 - **Mind the unified cache:** Large linear PSRAM reads can evict hot loop
   code. Keep DMA buffers in uncached SRAM and hot assets aligned to 16 bytes.
-- **Measure on hardware:** Probe `CPFATR`/`CPFMTR` over JTAG2 for CPU MHz,
-  cache size, ways and latency.
 
 [R2]: references.md#r2
 [R4]: references.md#r4

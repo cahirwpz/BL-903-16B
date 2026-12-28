@@ -70,11 +70,10 @@ The loader mounts 4-bit `SDHOST` as `0:/` (observed, decoded loader,
 with AES off, it does match (observed).
 
 One non-zero word at decoded `0x4D60C` (`0xAEC02E8E`) and header offset `0x16`
-(`0x0010`) remain unknown. Why `0xAE10` differs with AES on is still open.
+(`0x0010`) remain unknown.
 
 The header enables no quad-enable command sequence. The flash chip may
-therefore need its quad-enable bit set already (candidate). Check this before
-booting from a spare chip.
+therefore need its quad-enable bit set already (candidate).
 
 [R22]: references.md#r22
 [R23]: references.md#r23

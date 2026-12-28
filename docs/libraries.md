@@ -45,7 +45,7 @@ code.
   build with `-nostdlib`.
 - Linking it could add `printf`, `sscanf` and string functions. It would need
   hooks for output and memory (untested).
-- Leave `libgcc` and `libcc-rt` out, so that [floating point](cpu.md#coding-rules-and-bring-up-checks)
+- Leave `libgcc` and `libcc-rt` out, so that [floating point](cpu.md#coding-rules)
   still fails at link time.
 - We need no kernel. Our SDL2 shim has one thread and polls the hardware.
 

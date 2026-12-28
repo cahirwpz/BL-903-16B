@@ -37,8 +37,6 @@ Let `P = (p0, p1, p2, p3)` be a little-endian plaintext word at word index
 | Fixed key | `0x519D30E2` (zero word gives `0x32383024`) | Observed |
 | Address bits | Bits `0..16` of `w` verified | Observed |
 
-Whether `0x519D30E2` is fixed in ROM or varies by chip or build is unknown.
-
 ## How it was found
 
 1. **Address mask:** Repeated vectors (`0x00C04..0x00C7C`) and zero runs

@@ -8,8 +8,8 @@ for it. Much of this is not yet tested on a live console, so check the
 
 Pick the path that matches what you want to do:
 
-- **New here:** [hardware](hardware.md), then [development](development.md)
-  for what is still open.
+- **New here:** [hardware](hardware.md), then [todo](todo.md) for what is
+  still open.
 - **Probing the console:** [debug](debug.md), [probe](probe.md),
   [board-id](board-id.md), then [panel](panel.md).
 - **Writing or porting an app:** [peripherals](peripherals.md),
@@ -45,5 +45,6 @@ Pick the path that matches what you want to do:
 | [libraries.md](libraries.md) | See which kernel and C library the stock games use |
 | [cpu.md](cpu.md) | Write fast code without an FPU and handle the cache |
 | [peripherals.md](peripherals.md) | See what graphics and audio hardware can do for a game |
-| [development.md](development.md) | Find the next open task or question |
+| [development.md](development.md) | See how the HOCO Q47 SDK and console differ from ours |
+| [todo.md](todo.md) | Find the next open task or question |
 | [references.md](references.md) | Check where a claim comes from and how sure we are |

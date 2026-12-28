@@ -54,7 +54,7 @@ starting point. Extra loader checks may still exist.
 | `0x20043800..0x20043BFF` | [APFD](apfd.md) loader record | Observed in stock apps |
 
 CPU addresses are distinct from raw SPI NOR flash offsets. See
-[runtime](runtime.md) for startup details, `tools/dfxz.py` for
-wrapping, and [development](development.md) for bring-up.
+[runtime](runtime.md) for startup details, and `tools/dfxz.py` for
+wrapping.
 
 [R2]: references.md#r2
