@@ -87,8 +87,8 @@ chip variants, CPU, max clock, RAM sizes and packages.
 ## R13
 
 [NonPIayerCharacter/OpenTXW81X](https://github.com/NonPIayerCharacter/OpenTXW81X/tree/05bd1742cd07e6d91f1276ca87baae374e156798)
-— public TXW81x tree (commit `05bd1742`). Read its headers only; no code
-imported.
+— public TXW81x tree (commit `05bd1742`). Read its headers and
+kernel source; no code imported.
 
 ## R14
 

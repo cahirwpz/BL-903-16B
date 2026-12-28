@@ -41,6 +41,7 @@ Pick the path that matches what you want to do:
 | [format.md](format.md) | Unpack or build a `.dfxz` app |
 | [startup.md](startup.md) | See what stock apps do before their first frame |
 | [runtime.md](runtime.md) | Get your own binary loaded and look up register addresses |
+| [libraries.md](libraries.md) | See which kernel and C library the stock games use |
 | [cpu.md](cpu.md) | Write fast code without an FPU and handle the cache |
 | [peripherals.md](peripherals.md) | See what graphics and audio hardware can do for a game |
 | [development.md](development.md) | Find the next open task or question |
