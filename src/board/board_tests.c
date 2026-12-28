@@ -81,20 +81,21 @@ static void test_id_aliasing(void) {
         assert(bl903_sdk_id_word(0x12340000u | other[i]) == (0x12340000u | other[i]));
     }
     assert(bl903_sdk_id_word(0x1234ad78u) == 0x1234ad9au);
+    assert(bl903_sdk_id_word(0x1234ad91u) == 0x1234ad9au);
     assert(bl903_sdk_id_word(0x1234ad9au) == 0x1234ad9au);
 }
 
-static void test_default_board(void) {
-    reset(0xad78u);
+static void test_default_board(uint16_t id) {
+    reset(id);
     assert(bl903_board_init() == 0);
     assert(hoco_init_calls == 1);
-    assert(panel_calls == 1 && panel_board == 0xad78u);
+    assert(panel_calls == 1 && panel_board == id);
     assert(writes[0].address == 0x40015004u && writes[0].value == 0xaaaau);
     assert(last_write(0xe000f008u) == 0x3800002d);
     assert(last_write(0xe000f000u) == 0x15);
     assert(last_write(0x40020000u) == (int64_t)(uint32_t)~0x3fac87e4u);
     assert(write_count == writes_at_hoco_init); /* backlight left to the SDK */
-    assert(bl903_board_id() == 0xad78u);
+    assert(bl903_board_id() == id);
     assert(!(bl903_board_button_mask() & HOCO_ON_VOL));
     assert(bl903_board_button_mask() & HOCO_START);
 }
@@ -184,7 +185,8 @@ static void test_exit(void) {
 
 int main(void) {
     test_id_aliasing();
-    test_default_board();
+    test_default_board(0xad91u); /* set by our loader */
+    test_default_board(0xad78u);
     test_q47();
     test_inverted_backlight();
     test_failures();
