@@ -57,8 +57,9 @@ The loader mounts 4-bit `SDHOST` as `0:/` (`PA5` `CLK`, `PA4` `CMD`,
 `PA6`/`PA7`/`PA2`/`PA3` `DAT0..3`; observed, untested).
 
 - **Cold boot:** Prefers NOR (`1:/`, `code_mainmenu_gamedata.bin` or `.dfxz`).
-  Falls back to `0:/` if absent. Also checks `code_nes.bin` / `code_nesterj.bin`.
-- **Warm reboot:** Boots any `0:/` or `1:/` path in [APFD](apfd.md).
+  Falls back to `0:/` if absent.
+- **Warm reboot:** Boots `APFD+0x7`, or launches external `code_nes.bin` /
+  `code_nesterj.bin` (absent here) when `APFD+0x168` selects NES mode.
 - **UART log trigger:** `0:/TestCfg.bin` starting with `AA B3 CD 69 00`
   enables `PA12` UART0 logging (`LoadData_CheckDebuger`, observed).
 

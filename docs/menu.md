@@ -21,8 +21,9 @@ browsing and settings persistence (observed):
 - **Launching apps:** Writes the path, cursor (`APFD+0x10c..0x112`) and jump
   flag (`APFD+0x168`) via `LoadData_Jump2File`, then resets.
 - **Settings:** Saves brightness, volume and language to [syscfg](syscfg.md).
-- **SD and NES paths:** Monitors SD hotplug and scans `0:\NesGame\` for
-  `*.nes` and `*.bin` files.
+- **SD and NES paths:** Monitors SD hotplug and scans `0:\NesGame\` (`*.nes`,
+  `*.bin`). No emulator ships in flash. All 100 stock games are native CK803
+  apps.
 - **Diagnostics:** Includes `main test` and `LED_TEST` self-test routines.
 
 ## Resource `.bin` archive format

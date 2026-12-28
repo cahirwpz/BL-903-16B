@@ -35,7 +35,7 @@ magic or checksum fail, or if `+0x174` is zero.
 | `+0x156` | `u8` | [UART log gate](#uart-log-gate) (`1` = log off, `PA12` mute) |
 | `+0x157` / `+0x158` | `u8` / `u8` | SPI flash mode (`3`) and storage flag |
 | `+0x15c..0x164` | `u32[3]` | NOR bounds: FAT off `-0xC00`, FAT size, reserved end |
-| `+0x168` | `u8` | App jump requested (`0` = return to menu) |
+| `+0x168` | `u8` | Launch mode (`0` = menu, `100` = `code_nesterj`, other = `code_nes`/app) |
 | `+0x169` | `u8` | Storage: `0` = NOR (`1:/`), `1` = SD (`0:/`) |
 | `+0x16a` / `+0x16d` / `+0x170` | `u16,u8,u8` | Shootgame index (`0..100`), key-remap flag (`0`), ready guard |
 | `+0x174` / `+0x178` | `u32` / `u32` | Pointer to `+0x184` (`0x20043984`) and optional panel patch |
