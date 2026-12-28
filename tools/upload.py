@@ -13,21 +13,26 @@ import pty
 import select
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 PORT = 1025
 SERVER = ".venv/debugserver/csky-debugserver"
-SERVER_ARGS = ["-setclk", "120k", "-setcdi", "2", "-port", str(PORT), "-skip-enter"]
+SERVER_ARGS = ["-setcdi", "2", "-port", str(PORT), "-skip-enter"]
+# DebugServer's limits, in kHz. The default is a safe speed for a first attach.
+CLOCK_MIN, CLOCK_MAX, CLOCK_DEFAULT = 100, 24000, 120
 GDB = ".venv/csky-elfabiv2/bin/csky-elfabiv2-gdb"
 SCRIPT = "tools/ram-run.gdb"
 
 # Printed by DebugServer once it has a target, and when it has no probe.
 READY = "target remote"
 NO_PROBE = "No T-HEAD CKLINK"
-# Printed by SCRIPT at the menu's entry; and its exit code for a bad record.
+# Printed by SCRIPT at the menu's entry and once the program has read back
+# correctly; and its exit code for a bad record.
 AT_ENTRY = "ram-run: board ID"
+VERIFIED = "ram-run: verified"
 BAD_RECORD = 3
 
 
@@ -78,21 +83,22 @@ class Server:
             self.process.wait()
 
 
-def run_batch(command: list[str], entry_timeout: float) -> tuple[bool, int]:
-    """Run GDB, echoing its output. Return (reached the entry, exit code)."""
+def run_batch(command: list[str], entry_timeout: float) -> tuple[bool, bool, int]:
+    """Run GDB, echoing its output. Return (reached the entry, verified, exit code)."""
     gdb = subprocess.Popen(
         command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
     timer = threading.Timer(entry_timeout, gdb.kill)
     timer.start()
-    at_entry = False
+    at_entry = verified = False
     try:
         for line in gdb.stdout:
             if AT_ENTRY in line:
                 timer.cancel()
                 at_entry = True
+            verified = verified or VERIFIED in line
             print(line, end="", flush=True)
-        return at_entry, gdb.wait()
+        return at_entry, verified, gdb.wait()
     finally:
         timer.cancel()
         gdb.kill()
@@ -116,24 +122,41 @@ def upload(
     elf: Path,
     *,
     interactive: bool = False,
+    clock: int = CLOCK_DEFAULT,
     attach_timeout: float = 60,
     ready_timeout: float = 10,
     entry_timeout: float = 20,
 ) -> None:
-    """Load elf and leave it running, or stop at main() in GDB."""
+    """Load elf and leave it running, or stop at main() in GDB. clock is in kHz."""
+    if not CLOCK_MIN <= clock <= CLOCK_MAX:
+        raise UploadError(f"clock must be {CLOCK_MIN} to {CLOCK_MAX} kHz, not {clock}")
     server_path = root / SERVER
     if not server_path.is_file():
         raise UploadError("DebugServer is missing; run: make -s -f setup/Makefile debugserver")
-    gdb = [str(root / GDB), "-q", "-x", str(root / SCRIPT)]
-    if interactive:
-        gdb += ["-ex", "tbreak main", "-ex", "continue", str(elf)]
-    else:
-        gdb += ["-batch", "-ex", "detach", str(elf)]
+    with tempfile.TemporaryDirectory(prefix="bl903-upload-") as scratch:
+        # SCRIPT writes its scratch files to GDB's current directory.
+        gdb = [str(root / GDB), "-q", "-ex", f"cd {scratch}", "-x", str(root / SCRIPT), "-ex", f"cd {Path.cwd()}"]
+        if interactive:
+            gdb += ["-ex", "tbreak main", "-ex", "continue", str(elf)]
+        else:
+            gdb += ["-batch", "-ex", "detach", str(elf)]
+        server = [str(server_path), "-setclk", f"{clock}k", *SERVER_ARGS]
+        _attach_and_run(server, gdb, interactive, clock, attach_timeout, ready_timeout, entry_timeout)
 
+
+def _attach_and_run(
+    server_command: list[str],
+    gdb: list[str],
+    interactive: bool,
+    clock: int,
+    attach_timeout: float,
+    ready_timeout: float,
+    entry_timeout: float,
+) -> None:
     print("upload: switch the console off and on now; waiting for it...", flush=True)
     deadline = time.monotonic() + attach_timeout
     while time.monotonic() < deadline:
-        server = Server([str(server_path), *SERVER_ARGS])
+        server = Server(server_command)
         try:
             if not server.wait_ready(ready_timeout):
                 if NO_PROBE in server.output:
@@ -144,10 +167,12 @@ def upload(
                 if run_interactive(gdb) == BAD_RECORD:
                     raise UploadError("no valid board record at the menu's entry")
                 return
-            at_entry, code = run_batch(gdb, entry_timeout)
-            if at_entry and code == 0:
-                print("upload: running. Power-cycle to return to the menu.")
+            at_entry, verified, code = run_batch(gdb, entry_timeout)
+            if at_entry and verified and code == 0:
+                print(f"upload: running, loaded at {clock} kHz. Power-cycle to return to the menu.")
                 return
+            if at_entry and not verified:
+                raise UploadError(f"the app was not loaded correctly at {clock} kHz; try a lower --clock")
             if at_entry:
                 raise UploadError(f"GDB failed after attaching (exit code {code})")
             if code == BAD_RECORD:
@@ -156,4 +181,5 @@ def upload(
         finally:
             server.stop()
             os.close(server.fd)
-    raise UploadError(f"the console did not answer within {attach_timeout:g} s; see docs/probe.md")
+    hint = "try a lower --clock" if clock > CLOCK_DEFAULT else "see docs/probe.md"
+    raise UploadError(f"the console did not answer within {attach_timeout:g} s; {hint}")

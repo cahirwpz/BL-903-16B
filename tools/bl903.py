@@ -6,6 +6,7 @@ Usage:
     bl903 build --debug [app]     Same for GDB over JTAG, in build/txw818-debug
     bl903 upload [app]            Build for debug and run it from the console's RAM
     bl903 upload --gdb [app]      Same, but stop at main() in GDB
+    bl903 upload --clock KHZ [app]  Same, at another JTAG clock
     bl903 run [app] [-- args...]  Build and run app against desktop libsdl2
     bl903 test                    Build and run host SDL2 shim unit tests
     bl903 clean                   Remove build/
@@ -134,6 +135,13 @@ def _parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p_upload = sub.add_parser("upload", help="run app from the console's RAM over CK-Link")
     p_upload.add_argument("app", nargs="?", help="app under src/apps/ (default: cwd)")
     p_upload.add_argument("--gdb", action="store_true", help="stop at main() and stay in GDB")
+    p_upload.add_argument(
+        "--clock",
+        type=int,
+        default=upload.CLOCK_DEFAULT,
+        metavar="KHZ",
+        help=f"JTAG clock, {upload.CLOCK_MIN} to {upload.CLOCK_MAX} kHz (default: {upload.CLOCK_DEFAULT})",
+    )
 
     sub.add_parser("test", help="build and run host SDL2 shim unit tests")
     sub.add_parser("clean", help="remove build/ directory")
@@ -173,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "upload":
         try:
-            upload.upload(root, root / "build" / "txw818-debug" / f"{app}.elf", interactive=args.gdb)
+            elf = root / "build" / "txw818-debug" / f"{app}.elf"
+            upload.upload(root, elf, interactive=args.gdb, clock=args.clock)
         except upload.UploadError as error:
             print(f"bl903: {error}", file=sys.stderr)
             return 1

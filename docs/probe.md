@@ -101,6 +101,19 @@ This writes no flash. A power cycle brings the menu back.
 [ram-run.gdb](../tools/ram-run.gdb) holds the GDB steps. We tested all this only
 against a simulated server.
 
+### Raise the clock
+
+Uploads start at a safe 120 kHz. Once that works, try 500, 1000 and 2000:
+
+```sh
+bl903 upload --clock 1000 hello  # kHz, 100 to 24000
+```
+
+GDB prints the transfer rate. The command then reads the app back from RAM. If
+it differs, the app does not start; use a lower clock.
+
+### Debug builds
+
 Uploads use a debug build. The normal one turns `PA9` and `PA10` into buttons,
 which may cut the probe off. SELECT and X do nothing in debug builds.
 
