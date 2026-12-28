@@ -1,23 +1,23 @@
 # Boot loader
 
 The first 404 KiB of flash hold the loader that starts the menu. Taixin's
-`fwinfo.h` [R22] names the header fields. All four header blocks pass their
-CRC-16/MODBUS check (observed, own dump, 2026-12-27).
+`fwinfo.h` [R22] names the header fields. The header and its four function blocks
+pass their CRC-16/MODBUS checks (observed, own dump, 2026-12-27).
 
 ## Regions
 
-**Table 1.** Loader regions at raw flash offsets (own dump, 2026-12-27)
+**Table 1.** Loader regions at raw flash offsets, end exclusive (own dump, 2026-12-27)
 
 | Start | End | Contents | Status |
 | --- | --- | --- | --- |
-| `0x00000` | `0x000B1` | Boot header and three function blocks | Observed |
+| `0x00000` | `0x000B1` | Boot header and four function blocks | Observed |
 | `0x00200` | `0x00207` | Copy of decoded loader `0x00180..0x00187` | Observed |
 | `0x00C00` | `0x4E210` | Loader code, 316,944 B ([encoding](boot-encoding.md)) | Observed |
-| `0x4E210` | `0x64BFF` | 92,655 B blob; four geometry words at `0x64BF0` | Unknown |
+| `0x4E210` | `0x64C00` | 92,656 B blob; four geometry words at `0x64BF0` | Unknown |
 
 The second blob lies outside the header length. Past its code, the loader
 disables bus descrambling and checks `0x50000` for an `AA 55 C3` header. If absent, it
-reads `0x64BF0..0x64BFF` as [flash](flash.md) bounds (`0x01FF4000`,
+reads `0x64BF0..0x64C00` as [flash](flash.md) bounds (`0x01FF4000`,
 `0x01FEA000`, `0x01F8F000`, `0x00064400`).
 
 ## Header fields
@@ -61,7 +61,7 @@ The loader scrambler is fully decoded; see [boot encoding](boot-encoding.md)
 and `tools/boot.py`.
 
 `CRC-16/MODBUS` of the decoded loader is `0xC1E4` (raw is `0xAAC7`), not
-`0xAE10`. Appending `0x4E210..0x64BFF` does not yield `0xAE10`. In [R23],
+`0xAE10`. Appending `0x4E210..0x64C00` does not yield `0xAE10`. In [R23],
 with AES off, it does match (observed).
 
 One non-zero word at decoded `0x4D60C` (`0xAEC02E8E`) and header offset `0x16`

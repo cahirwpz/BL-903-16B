@@ -66,6 +66,7 @@ Do not short flash pins or force rails.
 
 - [CK-Link probe and DebugServer](probe.md), with GDB [R9]. OpenOCD has no
   C-SKY target (checked at `3afb6b9`, 2026-12-24).
+- A [RAM flasher](flash-jtag.md) could program flash; none exists yet.
 - C-SKY Flash Programmer needs a target flash algorithm [R7], [R8]. TXW817
   success does not prove 32 MiB NOR support.
 - TL866II+ remains the proven read and recovery tool.

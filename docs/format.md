@@ -51,7 +51,7 @@ starting point. Extra loader checks may still exist.
 | --- | --- | --- |
 | `0x38000000` | PSRAM executable load base | Strong: startup pointers + Q47 ABI |
 | `0x20000000..0x20043FFF` | 272 KiB SRAM | Q47 / reference device |
-| `0x20043800..0x20043BFF` | APFD inherited loader record | Address/tag match; semantics unverified |
+| `0x20043800..0x20043BFF` | [APFD](runtime.md#apfd-handoff-and-board-id) loader record | Observed in stock apps |
 
 CPU addresses are distinct from raw SPI NOR flash offsets. See
 [runtime](runtime.md) for startup, MMIO and APFD details, `tools/dfxz.py` for

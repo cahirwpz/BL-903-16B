@@ -55,11 +55,11 @@ Whether `0x519D30E2` is fixed in ROM or varies by chip or build is unknown.
 ## Verification and usage
 
 - Re-encoding matches `dump.bin` (`0x00C00..0x4E210`) byte-for-byte.
-- `csky-abiv2-elf-objdump` decodes `Reset_Handler` (`0x18000A68`) and all 29
+- `csky-elfabiv2-objdump` decodes `Reset_Handler` (`0x18000A68`) and all 29
   code pages cleanly (97–100% valid ops; rest are literals).
 - All 86 `strerror` strings and 43,245 GBK/UTF-16 entries decode cleanly
   across `0x20000` and `0x40000`.
-- Decoded `0x00180..0x00186` matches raw flash `0x00200..0x00206`.
+- Decoded `0x00180..0x00187` matches raw flash `0x00200..0x00207` (end exclusive).
 
 ```sh
 source ./activate

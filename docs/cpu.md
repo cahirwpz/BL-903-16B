@@ -35,7 +35,8 @@ C-SKY V2 ISA and ABI v2 manuals.
 for DMA [R2].
 
 The loader also caches the flash window at `0x18000000` (observed, 2026-12-28).
-Its size code matches our 8 MiB PSRAM setting.
+Its size code matches the 8 MiB region that `src/board/` caches. PSRAM size
+itself is unmeasured.
 
 Caching PSRAM is mandatory: Q47 render time fell from 64 ms to 2 ms [R2].
 Total cache size and associativity (typically 2-way on CK803) are still

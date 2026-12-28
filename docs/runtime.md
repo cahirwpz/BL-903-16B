@@ -35,7 +35,7 @@ capabilities.
 | `0x40020000` | `SYSCTRL` (`SYS_KEY` `0x3fac87e4`) | Observed in `.dfxz` + [R2], [R13] |
 | `0x40020a00..0x40020e00` | `GPIOA`, `GPIOB`, `GPIOC`, `GPIOE` | Observed in `.dfxz` + [R2], [R13] |
 | `0x40021200` / `0x1400` | `M2M_DMA` / `SDHOST` | Observed in `.dfxz` + [R2], [R13] |
-| `0xe000e100` / `0xf000` | `NVIC` / `CACHE` | Observed in `.dfxz` + [R2], [R13] |
+| `0xe000e100` / `0xf000` | `VIC` / `CACHE` | Observed in `.dfxz` + [R2], [R13] |
 
 ## APFD handoff and board ID
 
@@ -52,7 +52,7 @@ The stock runtime reads a 1024-byte `APFD` block at SRAM `0x20043800`
 | `+0x156` | `PA12` use: `0` = [UART log](startup.md#uart-log-gate), else speaker mute | Observed; loader sets `1` |
 | `+0x169` | Storage: `0` = NOR (`1:/`), `1` = SD (`0:/`) | Observed in `.dfxz`; Q47 uses `1` |
 | `+0x17c` / `+0x180` | Speaker mute pin and active level | Observed; loader sets `PA12`, `1` |
-| `+0x184` | 200-byte LCD panel descriptor | Observed in [boot loader](panel.md) |
+| `+0x184` | 200-byte LCD panel descriptor | Observed in [boot loader](boot.md); see [panel](panel.md) |
 | `+0x3ff` | Zero-sum checksum over 1024 bytes | Observed in `.dfxz` + [R2] |
 
 Button, LCD and mute pins depend on the ID at `0x20043804`. See

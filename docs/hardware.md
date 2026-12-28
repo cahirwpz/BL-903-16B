@@ -25,7 +25,7 @@ datasheet rails on your board [R14]. Look for ~3.3 V (`VCC`), ~1.8 V
 | Core power | `BOUT` (pin 38) + 4.7 µH buck inductor | Internal LDO bypass; 3.3 V regulator from 4× AAA |
 | SPI flash | QSPI on `PB0..PB5` (pins 19–24) | Present: 32 MiB 3 V Macronix SOP16 NOR ([flash](flash.md)) |
 | Clocks | Main crystal + optional 32.768 kHz RTC | Single main crystal (unmeasured); no 32 kHz RTC |
-| Display / I/O | DVP camera (`PC0..5`, `PB6..15`) + GPIOs | 320 × 240 2.8" LCD bus + backlight; `PA` buttons |
+| Display / I/O | DVP camera (`PC0..5`, `PB6..15`) + GPIOs | 320 × 240 2.8" LCD bus + backlight; `PA` and `PC` buttons |
 | Audio | `DACOUT` (pin 58) + analog mic (`MICP`) | `DACOUT` → `8002D` mono amp [R11] + volume wheel; no mic |
 | Debug | JTAG2 (`PA10`/`PA9`, pins 47–48) + `PA8` | No populated header; pads unverified |
 | Expansion | USB 2.0 (`PC6`/`PC7`), `SDHOST`, Wi-Fi (`ANT`) | All omitted (no USB port, SD slot or RF antenna) |

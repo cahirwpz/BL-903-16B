@@ -30,7 +30,7 @@ CK803 CPU (TXW81x candidate, up to 240 MHz) and 32 MiB flash. Add a
 | Boot loader | [Per-word cipher](docs/boot-encoding.md) decoded; [ID `0xad91`](docs/board-id.md), [SD boot](docs/boot.md#sd-card-boot) | Verified from local dump |
 | App format | Flat binary at `0x38000000` in `.dfxz` (CRC16 + XZ) | Verified (101/101 stock files) |
 | Toolchain | C-SKY GCC 6.3.0, CMake/Ninja, SDL2 shim, `flash.py`, `boot.py` | Working via `source ./activate` |
-| LCD panel | Ribbon `FPC28E2005A1`; [GC9307 candidate](docs/panel.md) | Strong inference; panel ID unread |
+| LCD panel | Ribbon `FPC28E2005A1`; [GC9307 candidate](docs/panel.md) | Candidate; panel ID unread |
 | [Board layer](src/board/README.md) | Board ID, panel wake-up, watchdog, mute, menu return | Host tests only |
 | Bring-up | [JTAG2](docs/debug.md), RAM upload, live LCD, buttons and audio | Untested on live hardware |
 

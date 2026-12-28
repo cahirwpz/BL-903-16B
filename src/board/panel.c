@@ -1,5 +1,5 @@
 /* LCD panel detection and wake-up over the LCDC's 8080 bus.
- * Uses standard MIPI DCS commands only. Evidence: docs/startup.md.
+ * Uses standard MIPI DCS commands only. Evidence: docs/panel.md.
  */
 
 #include "panel.h"
