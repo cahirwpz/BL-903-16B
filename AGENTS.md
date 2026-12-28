@@ -10,13 +10,11 @@ Rules for everyone who changes this repository, human or agent.
 | --- | --- | --- |
 | Repository rules | How the repo is maintained | This file, `checks/` |
 | Environment | Which tools exist and at which version | `activate`, `setup/` |
-| Hardware & format | Board, flash, format and debug notes | `docs/` |
+| Hardware & format | Board, flash, format and debug notes; open tasks | `docs/` |
 | Console code | SDL2 shim, unit tests and sample apps | `src/`, `cmake/` |
 | Third-party SDK | Pinned clean-room MIT submodules | `third_party/` |
 | Utilities & tests | Tool index, contracts and synthetic tests | `tools/README.md`, docstrings |
 | CI checks | Automated hooks and toolchain smoke tests | `.github/workflows/`, `.pre-commit-config.yaml` |
-
-Keep each fact in one place and link to it from elsewhere.
 
 ## Scope and copyright
 
@@ -32,6 +30,13 @@ synthetic fixtures only. Never make automated tests depend on a local
 
 ## Evidence and documentation
 
+- Each fact has one owner page, listed in the
+  [documentation guide](docs/README.md). Other pages link to it and do not
+  repeat values.
+- When a finding changes, update its owner. Then search `docs/` and the READMEs
+  for the old value, and close any question it answers.
+- Keep open tasks and questions only in [todo](docs/todo.md). Delete finished
+  ones and record the result on the owner page.
 - Mark findings with the labels in [references](docs/references.md):
   observed/measured, strong inference, candidate/reference or unknown.
 - Cross-check external hardware claims against multiple sources and local
