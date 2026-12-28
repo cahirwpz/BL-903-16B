@@ -61,8 +61,9 @@ find no target ([R21] lists the options):
 csky-debugserver -setclk 120k -setcdi 2 -port 1025
 ```
 
-Then connect the console and start the server right after power-on. Stock apps
-drive `PA10` low [early](startup.md), so this may take several tries.
+Then connect the console and start the server right after power-on. Firmware
+soon [takes over the JTAG pins](debug.md#shared-pins), so this may take several
+tries.
 
 [One TXW817 camera](https://www.elektroda.com/news/news4124009.html) uses
 `PA10` for an LED too. It reportedly needs the same early catch (search

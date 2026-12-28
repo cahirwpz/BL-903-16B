@@ -40,7 +40,7 @@ soldering.
 
 | Feature | Public TXW818 pins | What is needed |
 | --- | --- | --- |
-| **JTAG2** | `PA10` (47, `TCK`), `PA9` (48, `TMS`), `GND`, `VREF` | Trace pins 47–48 to free pads; attach CK-Link read-only ([debug](debug.md)) |
+| **JTAG2** | `PA10` (47, `TCK`), `PA9` (48, `TMS`), `GND`, `VREF` | Pins [shared with buttons](debug.md#shared-pins); attach CK-Link read-only |
 | **USB 2.0 HS** | `PC6/HSDP` (33), `PC7/HSDM` (34), `GND` | Loader uses `PC6`/`PC7` as buttons (no USB stack); check pins first |
 | **SD card** | `PA2..PA7` (4-bit `SDHOST` [boot](boot.md#sd-card-boot)) + 3.3 V | Check `PA2..PA7` are free; loader already mounts `0:/` |
 | **2.4 GHz Wi-Fi** | `ANT` (68), `VCCPA`/`RF` (1–2), `VDD15O/L/R` (65–67) | Add 50 Ω match + antenna, check RF caps/crystal and load Wi-Fi stack |
@@ -50,5 +50,4 @@ soldering.
 [R4]: references.md#r4
 [R6]: references.md#r6
 [R11]: references.md#r11
-[R13]: references.md#r13
 [R14]: references.md#r14

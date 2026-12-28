@@ -41,6 +41,16 @@ reads `0x64BF0..0x64C00` as [flash](flash.md) bounds (`0x01FF4000`,
 
 Function block 4 is not in [R22]. It repeats the SDK version and revision.
 
+## State at app start
+
+Before it starts an app, the loader (observed, 2026-12-27):
+
+- Writes board ID `0xad91` ([meaning](board-id.md)) to [APFD](apfd.md).
+- Sets the CPU to 240 MHz (`0x0e4e1c00`), before the menu.
+- Stops the [watchdog](system.md#watchdog).
+- Checks a 16-byte digest of the NOR chip's UUID, also when booting from SD. A
+  copy on a spare chip may not run.
+
 ## SD card boot
 
 The loader mounts 4-bit `SDHOST` as `0:/` (observed, decoded loader,
@@ -50,15 +60,10 @@ The loader mounts 4-bit `SDHOST` as `0:/` (observed, decoded loader,
 - **Cold boot:** Prefers NOR (`1:/`) while its menu file exists
   (`0x2000097a = 3`). If absent on NOR, it boots
   `0:/YogaGameData/gamecode/code_mainmenu_gamedata.bin` (or `.dfxz`).
-- **Warm reboot:** Loads any `0:/` path in `APFD+0x07` (raw `.bin` or
-  `.dfxz`) to `0x38000000`.
-- **Flash lock:** The NOR UUID check still runs before jumping. Keep the
-  original NOR chip installed.
+- **Warm reboot:** Loads any `0:/` path in [APFD](apfd.md) to
+  `0x38000000`.
 
 ## Checks and limits
-
-The loader scrambler is fully decoded; see [boot encoding](boot-encoding.md)
-and `tools/boot.py`.
 
 `CRC-16/MODBUS` of the decoded loader is `0xC1E4` (raw is `0xAAC7`), not
 `0xAE10`. Appending `0x4E210..0x64C00` does not yield `0xAE10`. In [R23],
@@ -70,8 +75,6 @@ One non-zero word at decoded `0x4D60C` (`0xAEC02E8E`) and header offset `0x16`
 The header enables no quad-enable command sequence. The flash chip may
 therefore need its quad-enable bit set already (candidate). Check this before
 booting from a spare chip.
-
-Keep `0x00000..0x65000` intact. `tools/flash.py pack` copies it unchanged.
 
 [R22]: references.md#r22
 [R23]: references.md#r23

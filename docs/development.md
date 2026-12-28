@@ -27,7 +27,7 @@ Our bare-metal SDL2 shim lives in `src/sdl2/`, with a sample app in
 | Buttons / GPIO | Q47 pin map | `PA8..11`, `PA13..14`, `PC6..9`, `PA1` ADC ([board-id](board-id.md)) |
 | LCD | Q47 panel init | Same default pins in stock code; GC9307 [candidate](panel.md) |
 | Audio | Q47 driver | `DACOUT` to `8002D` amp ([hardware](hardware.md)) |
-| Loader | Q47 menu/return (`0:/`, `APFD[0x169]=1`) | NOR; [empty path](startup.md#return-to-menu) selects menu |
+| Loader | Q47 menu/return (`0:/`) | NOR; [empty path](startup.md#return-to-menu) selects menu |
 
 Do not run Q47's SD installer on this console. Storage, pins, menu discovery,
 raw BIN rules and return-to-menu behaviour may differ.

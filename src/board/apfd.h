@@ -1,4 +1,4 @@
-/* The loader's board record; see docs/runtime.md. */
+/* The loader's board record; see docs/apfd.md. */
 #ifndef BL903_APFD_H
 #define BL903_APFD_H
 

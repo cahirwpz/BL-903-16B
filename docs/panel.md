@@ -21,9 +21,8 @@ so this is no proof.
 
 ## Loader panel setups
 
-Our decoded [boot loader](boot.md) sets board ID `0xad91`
-([board-id](board-id.md)). It resets the panel (`PC10` high, `PC11` low/high
-100 ms), reads `0x04` and writes `APFD+0x184`.
+Our decoded [boot loader](boot.md) resets the panel (`PC10` high, `PC11`
+low/high 100 ms) and reads `0x04`. It stores a descriptor in [APFD](apfd.md).
 
 **Table 2.** Built-in 320 × 240 MCU-bus setups in the decoded loader (2026-12-27)
 
@@ -35,12 +34,12 @@ Our decoded [boot loader](boot.md) sets board ID `0xad91`
 | `0x3e81f5`, `0x858552` | `wl28g105b` | 15 MHz | `0xa0` |
 | Any other (incl. `0x009307`) | `WL_28X1005` (`0xfe`/`0xef`) | 15 MHz | `0x28` |
 
-On `0xad91`, an unknown ID falls back to `0x28`, matching `src/board/panel.c`.
+On our [board ID](board-id.md), an unknown panel ID falls back to `0x28`, matching `src/board/panel.c`.
 
 ## Stock app setups
 
 Each app start pulses `PC11` and sends a full init sequence. Apps read the ID
-with `0x04`; the flag at `APFD+0x10a` does not skip this.
+with `0x04`; a flag in [APFD](apfd.md) does not skip this.
 
 **Table 3.** Panel IDs recognised by stock apps (one app, 2026-12-27)
 

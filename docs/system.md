@@ -1,11 +1,36 @@
-# Reset, watchdog, clocks and interrupts
+# Registers, reset, watchdog, clocks and interrupts
 
-System registers that the decoded [boot loader](boot.md) uses. All rows are
-observed in its code (own dump, 2026-12-28). None are tested on hardware.
+System registers of the SoC. Unless marked otherwise, facts are observed in the
+decoded [boot loader](boot.md) (own dump, 2026-12-28). None are tested on
+hardware.
+
+## Register bases
+
+Literal pools in stock `.dfxz` apps match the TXW81x bases in [R2] and [R13].
+[Peripherals](peripherals.md) says what the display, DMA and audio blocks can do.
+
+**Table 1.** Peripheral base addresses ([R2], [R13] `05bd1742`, local `.dfxz`)
+
+| Base | Peripheral | Provenance |
+| --- | --- | --- |
+| `0x40000000` | `QSPI` (SPI NOR) | Observed in `.dfxz` + [R13] |
+| `0x40004000`, `0x40004400` | `UART0`, `SPI0` | Observed in `.dfxz` + [R13] |
+| `0x40005000..0x40005200` | `PRC`, `VPP`, `JPG` | [R13]; not seen in `.dfxz` |
+| `0x40007000` | `LCDC` / `SCALE0` | Observed in `.dfxz` + [R2], [R13] |
+| `0x40007100..0x40007200` | `SCALE1..3` | [R13]; not seen in `.dfxz` |
+| `0x40008000` | `AUDAC` and audio DSP | Observed in `.dfxz` + [R2], [R13] |
+| `0x400080c0..0x40008110` | `IIS0`, `IIS1`, `PDM` | [R13]; not seen in `.dfxz` |
+| `0x40015000` | `WDT` | Observed in `.dfxz` + [R13] |
+| `0x40015100..0x40015400` | `Timer0`–`Timer3` | Observed in `.dfxz` + [R2], [R13] |
+| `0x40017000`, `0x40018000`, `0x4001a000` | `CRC32`, `PMU`, `ADKEY` | Observed in `.dfxz` + [R13] |
+| `0x40020000` | `SYSCTRL` (`SYS_KEY` `0x3fac87e4`) | Observed in `.dfxz` + [R2], [R13] |
+| `0x40020a00..0x40020e00` | `GPIOA`, `GPIOB`, `GPIOC`, `GPIOE` | Observed in `.dfxz` + [R2], [R13] |
+| `0x40021200`, `0x40021400` | `M2M_DMA`, `SDHOST` | Observed in `.dfxz` + [R2], [R13] |
+| `0xe000e100`, `0xe000f000` | `VIC`, `CACHE` | Observed in `.dfxz` + [R2], [R13] |
 
 ## Reset cause
 
-**Table 1.** Reset-cause bits (decoded loader, 2026-12-28)
+**Table 2.** Reset-cause bits (decoded loader, 2026-12-28)
 
 | Cause | Register | Bit |
 | --- | --- | --- |
@@ -22,9 +47,11 @@ diagnose weak batteries (candidate).
 
 ## Watchdog
 
-The loader stops the watchdog with key `0xdddd` just before it starts an app.
-An app therefore starts with the watchdog off. Stock apps
-[start it again](startup.md#clock-watchdog-and-log).
+The loader [stops the watchdog](boot.md#state-at-app-start) before an app. Stock
+apps [start it again](startup.md#clock-watchdog-and-log).
+
+Keys go to `0x40015004`: `0xaaaa` feeds, `0xcccc` starts and `0xdddd` stops.
+We saw all three in one stock app; the loader also uses `0xdddd`.
 
 First setup writes keys `0xaa55` and `0x5555` before the period. Later period
 changes skip them.
@@ -37,7 +64,7 @@ changes skip them.
 
 ## Interrupts
 
-**Table 2.** IRQ numbers in the loader's device table (2026-12-28)
+**Table 3.** IRQ numbers in the loader's device table (2026-12-28)
 
 | Block | IRQ |
 | --- | --- |
@@ -60,3 +87,6 @@ The mask ROM probably writes this byte (strong inference).
 
 If bit 7 is clear, the loader picks a PSRAM setup from an eFuse ID. Its table
 lists 2, 4 and 8 MiB parts. Our PSRAM size stays unknown.
+
+[R2]: references.md#r2
+[R13]: references.md#r13

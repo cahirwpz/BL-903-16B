@@ -29,15 +29,23 @@ This repo keeps no retail PCB pad or trace maps. With batteries removed,
 locate pin 1 on your SoC. Check continuity from datasheet pins 47–49 to
 accessible pads.
 
-Check `PA9` and `PA10` for power nets before connecting a probe. The loader
-polls both as button inputs; switches work when open unless firmware remaps
-them. Never attach probes to unverified power pads.
+Check `PA9` and `PA10` for power nets before connecting a probe. Never attach
+probes to unverified power pads.
+
+### Shared pins
+
+`PA9` and `PA10` carry JTAG2 but also serve as buttons. The decoded loader
+drives `PA10` low, then makes both button inputs with a `PA10` IRQ. Stock apps
+also drive `PA10` low [early](startup.md#clock-watchdog-and-log).
+
+Attaching after boot may fail. Open switches are harmless unless
+firmware remaps them.
 
 ## UART log
 
 `UART0` opens TX-only on `PA12` at 921600 8N1 (`RX` unmapped; `UART1` unused)
-[R2], [R17]. The loader sets `APFD+0x156 = 1`, keeping
-[the log off](startup.md#uart-log-gate) except on crashes/asserts.
+[R2], [R17]. The loader keeps [the log off](apfd.md#uart-log-gate) except on
+crashes/asserts.
 
 Check for 3.3 V levels, then connect only GND and TX. Untested.
 
@@ -52,13 +60,11 @@ Check for 3.3 V levels, then connect only GND and TX. Untested.
 4. Attach a [CK-Link probe](probe.md) at 120 kHz [R7]. Detect only—no
    erase, flash or load.
 5. Record CPU type, debug ID, breakpoints and memory map. Inspect SRAM and
-   PSRAM against [runtime notes](runtime.md).
+   PSRAM against the [memory map](format.md#cpu-memory-map).
 6. With a tested recovery path, test a 32 MiB NOR algorithm on a spare
    chip. Skip chip erase.
 
-The decoded loader drives `PA10` low, then sets `PA9`/`PA10` as button inputs
-with a `PA10` IRQ. Attaching after boot may fail. TXLink-Lite is an
-alternative [R6]; neither is proven here.
+TXLink-Lite is an untested alternative [R6].
 
 Do not short flash pins or force rails.
 

@@ -10,7 +10,7 @@ Treat this chip like a **Cortex-M3 / M4 without FPU**. It runs a 3-stage
 in-order scalar pipeline up to 240 MHz ([R4], [R16]).
 Stock apps [request that speed](startup.md).
 
-Clocks and IRQ numbers are in [system](system.md). See [R15] for the
+Clocks, register bases and IRQ numbers are in [system](system.md). See [R15] for the
 C-SKY V2 ISA and ABI v2 manuals.
 
 **Table 1.** TXW818 CK803S microarchitecture ([R2] `5c069552`, [R4], [R10], [R13] `05bd1742`, [R15] `9f7121f7`, [R16] 2026-12-27)
@@ -24,10 +24,10 @@ C-SKY V2 ISA and ABI v2 manuals.
 | Integer ALU | Hardware 32-bit `mult`, `divs` and `divu` | Strong inference ([R10], [R15]) |
 | FPU & DSP | No FPU (soft-float only); no DSP/SIMD enabled | Strong inference ([R10], [R13]) |
 | MMU / MPU | No MMU; no MPU (`__MPU_PRESENT = 0`) | Candidate / reference ([R13]) |
-| Interrupts | `VIC` (`0xe000e100`), 3-bit priority, `CORET` timer | Candidate / reference ([R13]) |
+| Interrupts | `VIC`, 3-bit priority, `CORET` timer | Candidate / reference ([R13]) |
 | Debug | JTAG2 (`PA9`/`PA10`); 1 HW breakpoint typical | Candidate / reference ([R16]) |
 
-## Unified cache (`0xe000f000`)
+## Unified cache
 
 `core_803.h` [R13] exposes a **unified I+D cache** with **16-byte lines**
 (`CIR[31:4]`) and four `CRCR` regions. Stock apps enable write-back caching

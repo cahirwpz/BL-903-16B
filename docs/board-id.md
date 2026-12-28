@@ -6,13 +6,12 @@ board ID. Findings come from the [boot loader](boot.md) and 101 `.dfxz` apps
 
 ## Selection by board ID
 
-Every app reads the ID at `0x20043804` and branches on it (observed,
-101/101). Our decoded [boot loader](boot.md) hardcodes **`0xad91`** and
-writes it to `APFD+0x04` (observed, 2026-12-27).
+Every app reads the ID from [APFD](apfd.md) and branches on it (observed,
+101/101). Our loader [sets **`0xad91`**](boot.md#state-at-app-start).
 
-`0xad91` takes the default path and Q47's backlight PWM
-(`10000 - 100 * level`). It reads `PA1` via ADC and sets speaker mute to
-`PA12` high (`APFD+0x17c = 12`, `+0x180 = 1`).
+That ID takes the default path and Q47's backlight PWM
+(`10000 - 100 * level`). It reads `PA1` via ADC and mutes the speaker with
+`PA12` high.
 
 **Table 1.** Setup path per board ID (local `.dfxz`, 2026-12-27)
 
@@ -38,8 +37,8 @@ repeated it.
   dark. It now borrows a stock app's setup.
 - **Buttons:** It copied a shift-register reader that stock apps use only for
   ID `0xad98`. Every button exited to the menu; its fix is unconfirmed.
-- **Flash key:** Both [R17] and our decoded loader confirm a 16-byte SPI NOR
-  UUID digest check. A copy on a spare chip may not run.
+- **Flash key:** It found the same [NOR chip check](boot.md#state-at-app-start)
+  as we did.
 
 ## Our board layer
 
@@ -51,7 +50,7 @@ repeated it.
 - It feeds the watchdog on every SDK timer read.
 - It ignores `PA1` (HOCO `ON_VOL`) unless the ID is `0xad9a`.
 - It wakes a known [panel](panel.md) that reports it is asleep or off.
-- It takes the speaker mute level from `APFD+0x180`.
+- It takes the speaker mute level from [APFD](apfd.md#fields).
 
 An app returns to the menu when `main()` returns. Long loops without SDL calls
 must call `bl903_watchdog_feed()`.
@@ -60,8 +59,8 @@ must call `bl903_watchdog_feed()`.
 
 - A running or unknown panel stays as the menu left it. Our wake-up sends only
   standard commands, so colours may differ from stock.
-- We do not set the CPU clock. Apps run at the loader's speed (240 MHz; see
-  [startup](startup.md)).
+- We do not set the CPU clock. Apps run at the
+  [loader's speed](boot.md#state-at-app-start).
 - Only host tests have run.
 
 [R2]: references.md#r2
