@@ -9,8 +9,10 @@ inference, 2026-12-28). We have not tried it, and JTAG attach itself is still
 - [`bl903 upload`](probe.md#run-an-app-from-ram) already runs a program from
   PSRAM, so flash can be busy.
 - The decoded [loader](boot.md) erases 4 KiB sectors and programs pages itself.
-- Its erase and program code runs from SRAM (observed).
-- It enters 4-byte mode (`0xB7`) for chips above 16 MiB (observed).
+- Erase and program code runs from SRAM (`0x20000000..0x20001340`, copied from
+  `0x1804c100`; `QSPI` `0x40000000`, IRQ 5; observed).
+- It enters 4-byte mode (`0xB7`) above 16 MiB and disables bus descrambling
+  past `0x50000` (`spi_nor_custom_encry_disable_range`; observed).
 - No status-register protection has been checked (unknown).
 
 GDB `load` cannot do this alone. It writes memory, not NOR commands.

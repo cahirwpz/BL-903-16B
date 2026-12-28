@@ -55,10 +55,10 @@ CPU addresses.
 | `0x0066000` | `0x006A000` | 16 KiB | Single FAT (4 logical sectors) |
 | `0x006A000` | `0x006E000` | 16 KiB | Root directory (512 entries) |
 | `0x006E000` | `0x1FF4000` | ~31.5 MiB | Cluster data area |
-| `0x1FF4000` | `0x2000000` | 48 KiB | Tail: `0xFF` except 520 B `syscfg` at `0x1FFE000` |
+| `0x1FF4000` | `0x2000000` | 48 KiB | Tail: `0xFF` except two 260 B [syscfg](syscfg.md) sectors |
 
-The tail holds SDK `syscfg` data. Bytes `63 64 07` at `0x1FFE0C4` match
-brightness 100 and volume 7 (strong inference). Keep `boot.bin` and tail intact.
+The tail ends with two ping-pong [syscfg](syscfg.md) sectors at `0x1FFE000`
+and `0x1FFF000`. Keep `boot.bin` and tail intact.
 
 ### FAT16 volume
 
