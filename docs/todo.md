@@ -15,7 +15,8 @@ item, record the result on its page and delete it here.
 
 - [ ] Read the ID of our [LCD panel](panel.md#how-to-confirm).
 - [ ] Test input, LCD and [return to menu](startup.md#return-to-menu).
-- [ ] Confirm that `PA12` [mutes the speaker](apfd.md#fields) when high.
+- [ ] Confirm that `PA12` [mutes the speaker](apfd.md#hardware-storage-and-panel-fields)
+  when high, and check which [PA1 ADC keys](controls.md#pa1-adc-key-ladder) are wired.
 - [ ] Evaluate emulators only after original native code runs.
 
 ## Performance
@@ -44,13 +45,13 @@ item, record the result on its page and delete it here.
 - Is the SoC a TXW818-C04L, C08L or another variant?
 - Which 256 Mbit Macronix SKU is the [flash chip](flash.md), and does it
   support SFDP?
-- What are the oscillator, core clock, I/O rail and PSRAM size?
+- What are the physical crystal, I/O rail and PSRAM size (code targets 240 MHz)?
 - What are the real display and audio limits on this board?
 
 ### Firmware
 
-- Can the loader run an original DFXZ app and return safely to the menu?
-- What does the [second loader blob](boot.md#regions) hold?
+- Can the loader run an original DFXZ app and return safely on live hardware?
+  (Static flow is verified.)
 - Why does the loader's [code CRC](boot.md#checks-and-limits) differ with AES on?
 - What are decoded word `0x4D60C` and header offset `0x16`?
 - Is the [loader key](boot-encoding.md) fixed in ROM, or does it vary by chip

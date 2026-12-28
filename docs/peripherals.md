@@ -23,8 +23,9 @@ below for fast copies, smaller buffers and free post-FX.
 | Block | Candidate capabilities | Local `.dfxz` |
 | --- | --- | --- |
 | `M2M_DMA` | 2 ch: `MEMCPY`, 8-bit `MEMSET`, byte-swap; 2D `BLKCPY` registers (`DMA_ISIZE`, `DMA_DLEN`) | Observed (101/101) |
-| `LCDC` | Planar YUV Video + OSD0 (`RGB_256` LUT, `RGB_565`, `RGB_888`), global `ALPHA` | Observed (101/101) |
+| `LCDC` | Planar YUV Video + OSD0 (`RGB_256`, `RGB_565`, `RGB_888`), global `ALPHA`, IRQ 4 | Observed (101/101) |
 | `LCDC` FX & rot | 3×3 `CCM`, RGB gamma LUTs, contrast, saturation, OSD RLE, 0/90/180/270° YUV rotate | Observed base |
+| `CRC32` / `SYS_AES` | Hardware CRC (`crc_dev_calc`, soft fallback) and `sysaes` (IRQs 27, 26) | Observed (loader + apps) |
 | `SCALE1..3` | Fractional planar YUV zoom/crop (`256 * src / dst`) | Not seen (0/101) |
 | `PRC`/`VPP`/`JPG` | RGB→YUV convert, camera VPP, hardware MJPEG | Not seen (0/101) |
 
@@ -50,13 +51,12 @@ below for fast copies, smaller buffers and free post-FX.
 | Audio DSP | `AUEQ` (5-band EQ), `AUFADE` (ramp), `AUALAW` (G.711); `AUADC`/`AUVAD`/`AUHS` | Base only |
 | `IIS0/1`/`PDM` | 8/16/24-bit I2S (8–48 kHz) and PDM mic | Not seen (0/101) |
 
-Mix voices in software into the mono s16 PCM ring. [R13] lists 8, 11.025,
-12, 16, 22.05, 24, 32, 44.1 and 48 kHz. Q47 verifies 8 and 16 kHz with
-~150 ms startup [R2].
+Mix voices in software into the mono s16 PCM ring (`Audio_Mixer_Play`).
+Apps play 8 kHz `DFRMAUDIO_V01` clips ([menu](menu.md#shared-audio-archive-bgallwavbin)).
+`audio_da_init` waits 20 ms before unmuting `PA12` (observed).
 
-Output drives the mono speaker via the `8002D` amp and volume wheel; see
-[hardware](hardware.md). Stock apps on the default path mute with
-`PA12` ([APFD](apfd.md#uart-log-gate)).
+[R13] lists 8 to 48 kHz rates. Q47 verifies 8 and 16 kHz with ~150 ms startup
+[R2]. Output drives the mono speaker via the `8002D` amp ([hardware](hardware.md)).
 
 Checks still to run on hardware are in [todo](todo.md#performance).
 
