@@ -39,6 +39,8 @@ Read two full backups and compare with `cmp` and `sha256sum`. The programmer
 must support 32 MiB (4-byte) addressing. Write profiles are unvalidated: avoid
 `Chip Erase`, keep overcurrent protection on, and preserve the original chip.
 
+[JTAG programming](flash-jtag.md) may avoid the clip.
+
 ## Physical flash map
 
 Offsets are **raw SPI NOR byte addresses** (half-open `[start, end)`), not
@@ -55,8 +57,8 @@ CPU addresses.
 | `0x006E000` | `0x1FF4000` | ~31.5 MiB | Cluster data area |
 | `0x1FF4000` | `0x2000000` | 48 KiB | Tail: `0xFF` except 520 B `syscfg` at `0x1FFE000` |
 
-`boot.bin` holds the [boot loader](boot.md). The tail holds `0x1234` and SDK
-`syscfg` bytes at `0x1FFE000` (strong inference). Keep both intact.
+The tail holds SDK `syscfg` data. Bytes `63 64 07` at `0x1FFE0C4` match
+brightness 100 and volume 7 (strong inference). Keep `boot.bin` and tail intact.
 
 ### FAT16 volume
 

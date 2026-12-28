@@ -37,6 +37,23 @@ Our decoded [boot loader](boot.md) sets board ID `0xad91`
 
 On `0xad91`, an unknown ID falls back to `0x28`, matching `src/board/panel.c`.
 
+## Stock app setups
+
+Each app start pulses `PC11` and sends a full init sequence. Apps read the ID
+with `0x04`; the flag at `APFD+0x10a` does not skip this.
+
+**Table 3.** Panel IDs recognised by stock apps (one app, 2026-12-27)
+
+| Panel ID | Likely controller | `0x36` | Inverted |
+| --- | --- | --- | --- |
+| `0x9206`, `0x9306` | GC9306 family | `0x28`; `0xe8` on `0xac57`, `0xad97` | No |
+| `0x9309` | GC9309 | `0x28` | Yes, except `0xad84` |
+| `0x303001`, `0x303030` | Unknown | `0x60`; `0xe8` on `0xad9b` | No |
+| `0x3e81f5`, `0x858552` | ST7789V (second ID) | `0xa0` | Yes |
+
+Controller names are inferred from the IDs. For any other ID, apps choose by
+board ID.
+
 ## Our wake-up code
 
 `src/board/panel.c` reads the ID (`0x04`) and status (`0x09`). It resets

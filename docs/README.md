@@ -19,7 +19,7 @@ Pick the path that matches what you want to do:
 
 ## All documents
 
-**Table 1.** What each document is for
+**Table 1.** What each hardware and flash document is for
 
 | Document | Why should I read this? |
 | --- | --- |
@@ -29,8 +29,15 @@ Pick the path that matches what you want to do:
 | [debug.md](debug.md) | Connect UART or JTAG2 and probe safely |
 | [probe.md](probe.md) | Build a CK-Link from a Blue Pill and run apps from RAM |
 | [flash.md](flash.md) | Back up the flash chip and find data in the dump |
+| [flash-jtag.md](flash-jtag.md) | See how a RAM program could rewrite the flash |
 | [boot.md](boot.md) | See boot header fields, flash regions and open CRC checks |
 | [boot-encoding.md](boot-encoding.md) | Understand and run the per-word loader scrambler |
+
+**Table 2.** What each software and reference document is for
+
+| Document | Why should I read this? |
+| --- | --- |
+| [system.md](system.md) | Look up reset causes, watchdog, clocks and IRQ numbers |
 | [format.md](format.md) | Unpack or build a `.dfxz` app |
 | [startup.md](startup.md) | See what stock apps do before their first frame |
 | [runtime.md](runtime.md) | Get your own binary loaded and look up register addresses |

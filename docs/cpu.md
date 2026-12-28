@@ -10,7 +10,8 @@ Treat this chip like a **Cortex-M3 / M4 without FPU**. It runs a 3-stage
 in-order scalar pipeline up to 240 MHz ([R4], [R16]).
 Stock apps [request that speed](startup.md).
 
-See [R15] for the C-SKY V2 ISA and ABI v2 manuals.
+Clocks and IRQ numbers are in [system](system.md). See [R15] for the
+C-SKY V2 ISA and ABI v2 manuals.
 
 **Table 1.** TXW818 CK803S microarchitecture ([R2] `5c069552`, [R4], [R10], [R13] `05bd1742`, [R15] `9f7121f7`, [R16] 2026-12-27)
 
@@ -32,6 +33,9 @@ See [R15] for the C-SKY V2 ISA and ABI v2 manuals.
 (`CIR[31:4]`) and four `CRCR` regions. Stock apps enable write-back caching
 (`CER = 0x15`) over PSRAM (`0x38000000`). The 272 KiB SRAM stays uncached
 for DMA [R2].
+
+The loader also caches the flash window at `0x18000000` (observed, 2026-12-28).
+Its size code matches our 8 MiB PSRAM setting.
 
 Caching PSRAM is mandatory: Q47 render time fell from 64 ms to 2 ms [R2].
 Total cache size and associativity (typically 2-way on CK803) are still

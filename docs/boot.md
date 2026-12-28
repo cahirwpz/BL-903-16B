@@ -16,7 +16,7 @@ CRC-16/MODBUS check (observed, own dump, 2026-12-27).
 | `0x4E210` | `0x64BFF` | 92,655 B blob; four geometry words at `0x64BF0` | Unknown |
 
 The second blob lies outside the header length. Past its code, the loader
-disables bus descrambling and checks for an `AA 55 C3` header. If absent, it
+disables bus descrambling and checks `0x50000` for an `AA 55 C3` header. If absent, it
 reads `0x64BF0..0x64BFF` as [flash](flash.md) bounds (`0x01FF4000`,
 `0x01FEA000`, `0x01F8F000`, `0x00064400`).
 

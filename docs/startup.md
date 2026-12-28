@@ -21,7 +21,7 @@ code is in every local app. "One app" means we traced a single game.
 
 The early watchdog period is probably 0.1–0.25 s (candidate). The decoded
 [boot loader](boot.md) sets 240 MHz (`0x0e4e1c00`) before starting the menu
-(observed, 2026-12-27). It also starts the watchdog at period code 8.
+(observed, 2026-12-27). It stops the [watchdog](system.md#watchdog) before starting an app.
 
 ### UART log gate
 
@@ -31,6 +31,33 @@ value turns the log off and frees `PA12` for speaker mute (observed).
 The decoded loader sets `APFD+0x156 = 1` (observed), so `PA12` is quiet by
 default. A silent `PA12` is therefore no proof of bad wiring.
 
+## Launch
+
+The loader puts the app at `0x38000000`, then calls the address in its first
+word. It checks the CRC of a `.dfxz` and caps it at 1 MiB unpacked. A raw
+`.bin` gets no CRC check (observed, decoded loader, 2026-12-28).
+
+The caller ignores load errors, so a bad file may crash.
+
+`APFD+0x107` records whether the last app started.
+
+**Table 2.** Values of `APFD+0x107` (decoded loader and stock apps, 2026-12-28)
+
+| Value | Set by | Meaning |
+| --- | --- | --- |
+| `1` | Loader, just before the jump | App has not drawn yet |
+| `0` | App, in its frame routine | App runs |
+| `2` | App, after 40 failed tries to find its file | App gave up and reset |
+
+All 101 apps contain both writes (observed); we traced the frame routine in two.
+The meanings are strong inference.
+
+After a warm reset, any non-zero value makes the loader select the menu. It
+also copies the value to `APFD+0x144` (observed).
+
+Our `src/board/` never clears the flag. Its exit still selects the menu.
+Resetting into another app would fail (strong inference, untested).
+
 ## Loader record
 
 The loader builds `APFD` at `0x20043800` with board ID `0xad91`
@@ -39,21 +66,7 @@ magic and checksum; if bad, they clear the record.
 
 ## Panel
 
-Each start pulses the panel reset (`PC11`) and sends a full init sequence.
-Apps first read the panel ID with DCS command `0x04` and choose a sequence.
-The flag at `APFD+0x10a` does not skip this.
-
-**Table 2.** Recognised panel IDs (one app, 2026-12-27)
-
-| Panel ID | Likely controller | Address mode (`0x36`) | Inverted |
-| --- | --- | --- | --- |
-| `0x9206`, `0x9306` | GC9306 family | `0x28`; `0xe8` on `0xac57`, `0xad97` | No |
-| `0x9309` | GC9309 | `0x28` | Yes, except `0xad84` |
-| `0x303001`, `0x303030` | Unknown | `0x60`; `0xe8` on `0xad9b` | No |
-| `0x3e81f5`, `0x858552` | ST7789V (second ID) | `0xa0` | Yes |
-
-Controller names are inferred from the IDs. For any other ID, stock apps choose
-by board ID. See [panel](panel.md) for our unit.
+Each start also resets and sets up the [panel](panel.md#stock-app-setups).
 
 ## Return to menu
 
