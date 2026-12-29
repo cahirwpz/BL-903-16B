@@ -54,10 +54,11 @@ low before starting the boot task (observed, 2026-12-28). Before jumping:
 ## SD card boot
 
 The loader mounts 4-bit `SDHOST` as `0:/` (`PA5` `CLK`, `PA4` `CMD`,
-`PA6`/`PA7`/`PA2`/`PA3` `DAT0..3`; observed, untested).
+`PA6`/`PA7`/`PA2`/`PA3` `DAT0..3`). It enables internal pull-ups and sets a
+24 MHz clock (observed, untested).
 
-- **Cold boot:** Prefers NOR (`1:/`, `code_mainmenu_gamedata.bin` or `.dfxz`).
-  Falls back to `0:/` if absent.
+- **Cold boot:** Prefers SD (`0:/YogaGameData/gamecode/code_mainmenu_gamedata.bin`
+  or `.dfxz`) when mounted. Falls back to NOR (`1:/`) if absent.
 - **Warm reboot:** Boots `APFD+0x7`, or launches external `code_nes.bin` /
   `code_nesterj.bin` (absent here) when `APFD+0x168` selects NES mode.
 - **UART log trigger:** `0:/TestCfg.bin` starting with `AA B3 CD 69 00`
