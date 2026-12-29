@@ -12,9 +12,9 @@ SRAM, 4–8 MiB PSRAM [R3], [R4]). Exact SKU and silicon ID are still
 unmeasured.
 
 See [cpu](cpu.md) for CK803S pipeline/cache notes and
-[peripherals](peripherals.md) for 2D, DMA and audio blocks. Verify TXW818
-datasheet rails on your board [R14]. Look for ~3.3 V (`VCC`), ~1.8 V
-(`VCC18`, pin 42) and ~1.1 V (`VDD`, pin 39).
+[peripherals](peripherals.md) for 2D, DMA and audio blocks. Console `VCC` is
+**3.0 V** and QFN68 pins 47–48 match `PA10`/`PA9` (**observed**, 2026-12-29).
+`VCC18` (pin 42) and `VDD` (pin 39) remain unmeasured.
 
 ## Reference design vs. console
 

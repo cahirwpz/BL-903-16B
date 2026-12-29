@@ -31,7 +31,8 @@ Each fact has one owner page below. Other pages link to it.
 | [controls.md](controls.md) | Look up buttons, `PA1` ADC ladder, backlight PWM and power rules |
 | [panel.md](panel.md) | Identify the LCD, its controller and its setup |
 | [debug.md](debug.md) | Connect UART or JTAG2 safely and see which pins are shared |
-| [probe.md](probe.md) | Build a CK-Link from a Blue Pill and run apps from RAM |
+| [probe-flash.md](probe-flash.md) | Flash CK-Link onto a Blue Pill with an RP2040, ST-Link or UART |
+| [probe.md](probe.md) | Wire the Blue Pill CK-Link probe and run apps from RAM |
 | [flash.md](flash.md) | Back up the flash chip and find data in the dump |
 | [syscfg.md](syscfg.md) | Decode the two ping-pong settings sectors at the end of flash |
 | [flash-jtag.md](flash-jtag.md) | See how a RAM program could rewrite the flash |

@@ -5,11 +5,11 @@ item, record the result on its page and delete it here.
 
 ## First attach
 
-- [ ] Verify the SoC package, rails and exact variant ([hardware](hardware.md)).
-- [ ] Map debug, button, audio and LCD signals privately on your test unit.
-- [ ] Find accessible pads for the [JTAG pins](debug.md#shared-pins).
-- [ ] Establish repeatable, read-only [debugger attach](probe.md#attach).
-- [ ] [Run an app from RAM](probe.md#run-an-app-from-ram).
+- [ ] Verify exact SoC SKU, `VCC18` (~1.8 V) and `VDD` (~1.1 V) ([hardware](hardware.md)).
+- [ ] Map remaining button, audio and LCD signals privately on your test unit.
+- [ ] Confirm whether JTAG2 is eFuse-locked on our unit ([probe](probe.md#attach)).
+- [ ] Test [SD card boot](boot.md#sd-card-boot) (`0:/`) and `PA12` [UART0 log](debug.md#uart-log).
+- [ ] Run an original app on live hardware (via SD, flash or RAM).
 
 ## Board and panel
 
@@ -45,7 +45,7 @@ item, record the result on its page and delete it here.
 - Is the SoC a TXW818-C04L, C08L or another variant?
 - Which 256 Mbit Macronix SKU is the [flash chip](flash.md), and does it
   support SFDP?
-- What are the physical crystal, I/O rail and PSRAM size (code targets 240 MHz)?
+- What are the crystal frequency and PSRAM size (code targets 240 MHz)?
 - What are the real display and audio limits on this board?
 
 ### Firmware

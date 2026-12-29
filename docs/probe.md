@@ -1,21 +1,13 @@
 # CK-Link probe on a Blue Pill
 
 How to turn an STM32F103 "Blue Pill" into a CK-Link Lite and attach to the
-console. We have run only DebugServer; the probe and the attach are
-**untested**. Check the pins in [debug](debug.md#probing-your-unit) first.
+console. The Blue Pill probe works (**observed**, 2026-12-29), but console
+attach failed on our unit. Check [debug](debug.md#probing-your-unit) first.
 
 ## Flash the Blue Pill
 
-Use the ready-made firmware 2.36 from [R19]:
-
-```sh
-curl -LO https://raw.githubusercontent.com/cjacker/cklink-lite-fw-convertor/d4c5137300a03f2367e83b2f57e8ec991c063684/cklink_lite-2.36_for-stm32f103.hex
-echo "da320873fa4d18f569044f83c74061ba0c32002148d440988e7a8a660ec77db3  cklink_lite-2.36_for-stm32f103.hex" | sha256sum -c
-st-flash --format ihex write cklink_lite-2.36_for-stm32f103.hex
-```
-
-`st-flash` needs an ST-Link and comes from `stlink-tools`. With a 3.3 V serial
-adapter, use `stm32flash` and the BOOT0 jumper instead.
+Flash CK-Link Lite 2.36 onto the STM32F103 first; see
+[probe-flash](probe-flash.md) for RP2040, ST-Link or serial steps.
 
 ## Install the software
 
@@ -28,15 +20,16 @@ This installs DebugServer 5.16.7, which is closed source. It bundles the
 original of the firmware above. Decline any probe upgrade: this build has no
 CK-Link bootloader to recover with.
 
-Allow USB access once, then replug the probe:
+Allow USB access once (without this, `lsusb` sees it but DebugServer fails):
 
 ```sh
 echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="32bf", ATTR{idProduct}=="b210", MODE="0660", GROUP="plugdev", TAG+="uaccess"' |
   sudo tee /etc/udev/rules.d/70-cklink.rules
 sudo udevadm control --reload
+sudo udevadm trigger --attr-match=idVendor=32bf
 ```
 
-`lsusb -d 32bf:b210` should now list it.
+`lsusb -d 32bf:b210` should list `C-Sky CKLink-Lite`.
 
 ## Wire it
 
@@ -54,22 +47,20 @@ pins open and power the console from its batteries.
 
 ## Attach
 
-Start the server without the console first. It should name the probe and then
-find no target ([R21] lists the options):
+Start the server without the console first. It should print `CKLink_Lite_V2, App_ver 2.36`
+and then fail to find a target (**observed**, 2026-12-29; [R21] lists options):
 
 ```sh
 csky-debugserver -setclk 120k -setcdi 2 -port 1025
 ```
 
-Then connect the console and start the server right after power-on. Firmware
-soon [takes over the JTAG pins](debug.md#shared-pins), so this may take several
-tries.
+On our unit (**observed**, 2026-12-29), `A1` clocked and `A5` read `PA9`/`PA10`
+(~3.0 V, flash `VCC` isolated). Yet 10 kHz–1 MHz, both wire orders and
+bypassed resistors all gave `HID = 0xffffffff`.
 
-[One TXW817 camera](https://www.elektroda.com/news/news4124009.html) uses
-`PA10` for an LED too. It reportedly needs the same early catch (search
-extract, 2026-12-27). If ours never attaches, swap the two signal wires.
-
-In a second shell, run `csky-elfabiv2-gdb`:
+**Strong inference:** retail eFuse disables JTAG2 on `PA9`/`PA10`, alongside
+AES boot and NOR key checks ([boot](boot.md)). If your unit allows attach, run
+`csky-elfabiv2-gdb`:
 
 ```text
 target remote localhost:1025

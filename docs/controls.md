@@ -1,8 +1,8 @@
 # Controls, ADC keys, backlight and power
 
 GPIO button map, `PA1` ADC ladder, backlight PWM and power-off paths for board
-ID `0xad91`. Findings come from the decoded [boot loader](boot.md) and stock
-`.dfxz` apps (2026-12-28). None are tested on hardware.
+ID `0xad91`. Data comes from the [boot loader](boot.md) and `.dfxz` apps;
+`PA9`/`PA10` continuity is **observed** (2026-12-29).
 
 ## Digital buttons
 
